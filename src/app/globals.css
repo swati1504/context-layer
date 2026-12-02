@@ -751,3 +751,18 @@ a.w-card:hover .w-go, a.w-card:focus-visible .w-go { opacity: 1; transform: none
 .vote { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .vote:hover { border-color: var(--text); color: var(--text); }
 .vote.on { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+
+/* community clarity */
+.ctabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0 0; }
+.ctabs button { text-align: left; font: inherit; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.ctabs button strong { font-size: 15px; color: var(--text); }
+.ctabs button span { font-size: 13px; }
+.ctabs button:hover { border-color: var(--text); }
+.ctabs button.on { background: var(--panel); border-color: var(--text); box-shadow: var(--shadow); }
+.composer-top { margin: 14px 0 6px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.composer-top .cform { margin: 0; }
+.sortbar { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; }
+.sortbar button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.sortbar button.on { background: var(--ink); color: var(--ink-fg); border-color: var(--ink); }
+.morebtn { margin: 16px 0 0; }
+@media (max-width: 520px) { .ctabs span { display: none; } }
