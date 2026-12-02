@@ -20,7 +20,20 @@ const Q: [RegExp, string][] = [
   [/^what is still unclear\??$/i, "What is still unclear?"],
   [/^how it works\??$/i, "How does it work?"],
 ];
-const asQuestion = (h: string) => Q.find(([re]) => re.test(h.trim()))?.[1] ?? h;
+const asQuestion = (raw: string) => {
+  const h = raw.trim().replace(/[.:]+$/, "");
+  const known = Q.find(([re]) => re.test(h))?.[1];
+  if (known) return known;
+  if (h.endsWith("?")) return h;
+  let m = h.match(/^how (.+?) (works?)$/i);
+  if (m) return `How does ${m[1]} work?`;
+  m = h.match(/^(why|when|where|how) (.+?) (was|were|is|are) (.+)$/i);
+  if (m) return `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${m[3].toLowerCase()} ${m[2]} ${m[4]}?`;
+  m = h.match(/^what (.+?) (is|are)$/i);
+  if (m) return `What ${m[2].toLowerCase()} ${m[1]}?`;
+  if (/^(why|how|what|who|whom|whose|when|where|which|is|are|was|were|can|could|does|do|did|will|would|should|has|have)\b/i.test(h)) return h + "?";
+  return h;
+};
 
 function srcFor(card: Card, c: Claim) {
   const s = card.sources.find((x) => x.kind === c.from) ?? card.sources[card.sources.length - 1];
