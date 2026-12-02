@@ -13,9 +13,9 @@ import { takeBudget } from "./budget";
 // Only stories with sides get other coverage of the same event read and compared. The label itself is never shown to readers.
 export type Point = { text: string; quote: string; source: { name: string; url: string } };
 export type Group = { label: string; points: Point[] };
-export type Perspectives = { rev: 1; kind: "single" | "sides"; groups: Group[]; outlets: string[] };
+export type Perspectives = { rev: 1; kind: "single" | "sides"; groups: Group[]; outlets: string[]; dbg?: Record<string, unknown> };
 
-const key = (url: string) => "p1:" + url;
+const key = (url: string) => "p2:" + url;
 const mem = new Map<string, Perspectives>();
 const inflight = new Map<string, Promise<Perspectives | null>>();
 const isP = (c: unknown): c is Perspectives => (c as { rev?: number } | null)?.rev === 1 && Array.isArray((c as Perspectives).groups);
@@ -95,6 +95,7 @@ Rules:
 - Prefer points from different sources so the reader sees real variety.`;
 
 async function build(url: string): Promise<Perspectives | null> {
+  const dbg: Record<string, unknown> = {};
   const card = await lookupCard(url);
   if (!card) return null;
   if (!takeBudget()) throw new LimitError("limit");
@@ -103,20 +104,23 @@ async function build(url: string): Promise<Perspectives | null> {
   if (!KindOut.parse(k.json).has_sides) return { rev: 1, kind: "single", groups: [], outlets: [] };
 
   const urls = await otherCoverage(url, [card.publisher_headline, card.headline]);
+  if (dbg) dbg.found = urls.map(hostOf);
   const main = await fetchArticle(url, { withPrimary: true });
   const others: Article[] = [];
   const got = await Promise.allSettled(urls.map((u) => fetchArticle(u, { withPrimary: false })));
   for (const g of got) if (g.status === "fulfilled" && g.value.text.length > 800 && others.length < 3) others.push(g.value);
+  if (dbg) dbg.fetched = got.map((g, i) => hostOf(urls[i]) + ":" + (g.status === "fulfilled" ? "ok" : String((g as PromiseRejectedResult).reason).slice(0, 40)));
 
   // Source 0 is the main article, then the company's own announcement if there is one, then the other coverage.
   const srcs: { name: string; url: string; text: string }[] = [{ name: main.sourceName, url: main.url, text: main.text }];
   if (main.primary) srcs.push({ name: main.primary.name, url: main.primary.url, text: main.primary.text });
   for (const o of others) srcs.push({ name: o.sourceName, url: o.url, text: o.text });
-  if (srcs.length < 2) return { rev: 1, kind: "sides", groups: [], outlets: [] };
+  if (srcs.length < 2) return { rev: 1, kind: "sides", groups: [], outlets: [], dbg };
 
   const user = srcs.map((s, i) => `SOURCE ${i} (${s.name}):\n${s.text.slice(0, i === 0 ? 11000 : 7000)}`).join("\n\n---\n\n");
   const r = await llmJson({ system: SYSTEM, user, schemaName: "perspectives", schema });
   const raw = Raw.parse(r.json);
+  if (dbg) { dbg.same_event = raw.same_event; dbg.rawGroups = raw.groups.map((g) => g.label + ":" + g.points.length); }
   const okSrc = (i: number) => i === 0 || raw.same_event[i] === true;
 
   type Cand = { gi: number; p: Point };
@@ -130,6 +134,7 @@ async function build(url: string): Promise<Perspectives | null> {
   });
   const { bad } = await supportCheck(cands.map((c) => ({ t: c.p.text, q: c.p.quote })));
   const keep = cands.filter((_, i) => !bad.has(i));
+  if (dbg) { dbg.quoteOk = cands.length; dbg.supported = keep.length; }
   const groups: Group[] = [];
   raw.groups.forEach((g, gi) => {
     const points = keep.filter((c) => c.gi === gi).map((c) => c.p);
@@ -138,7 +143,8 @@ async function build(url: string): Promise<Perspectives | null> {
   const total = groups.reduce((n, g) => n + g.points.length, 0);
   const outlets = [...new Set(groups.flatMap((g) => g.points.map((p) => p.source.name)))];
   // A comparison needs at least two real viewpoints, from two groups or two sources.
-  if (total < 2 || (groups.length < 2 && outlets.length < 2)) return { rev: 1, kind: "sides", groups: [], outlets: [] };
+  dbg.total = total;
+  if (total < 2 || (groups.length < 2 && outlets.length < 2)) return { rev: 1, kind: "sides", groups: [], outlets: [], dbg };
   return { rev: 1, kind: "sides", groups, outlets };
 }
 
