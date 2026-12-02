@@ -8,7 +8,7 @@ import Explainable from "@/components/Explainable";
 import StoryImage from "@/components/StoryImage";
 import { WhyThis } from "@/components/FeedBits";
 import { addHistory, openProfile, rankReason, readHistory, useProfile } from "@/lib/profile";
-import { FREE_LIMIT, atLimit, isStudy, log, markUsed, warmStory, useFavs, useFollows, followHit, usedCards } from "@/lib/store";
+import { FREE_LIMIT, atLimit, isStudy, log, markUsed, prettyName, warmStory, useFavs, useFollows, followHit, usedCards } from "@/lib/store";
 
 type Item = { title: string; url: string; source: string; teaser: string; published: string; topics: string[]; also: { source: string; url: string }[]; card: Card | null };
 type Slot = { status: "loading" | "done" | "error"; card?: Card; error?: string; code?: string };
@@ -27,7 +27,7 @@ function ago(s: string) {
   const h = Math.max(0, Math.round((Date.now() - t) / 36e5));
   return h < 1 ? "just now" : h < 24 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
 }
-const WHY_RULES = "Stories are ordered by simple rules: the interests you picked, stories you read or saved, how many outlets cover it, and how new it is. No hidden profile.";
+const WHY_RULES = "Stories are ordered by simple rules: the companies and topics you follow, the interests you picked, stories you read or saved, how many outlets cover it, and how new it is. No hidden profile.";
 function whyOf(it: Item, personal: string | undefined, saved: string[]): { reason: string; explain: string } | null {
   if (personal) return { reason: personal, explain: `${personal}. ${WHY_RULES}` };
   const tags = (it.card?.tags ?? []).map((t) => t.toLowerCase());
@@ -91,7 +91,7 @@ export default function Home() {
   const [limit, setLimit] = useState(false);
   const [used, setUsed] = useState(0);
   const [hist, setHist] = useState<string[]>([]);
-  const [view, setView] = useState<"you" | "all" | "follow">("you");
+  const [view, setView] = useState<"you" | "all">("you");
   const result = useRef<HTMLElement>(null);
   const router = useRouter();
   const [drag, setDrag] = useState(false);
@@ -130,21 +130,24 @@ export default function Home() {
   }, [study]);
 
   const follows = useFollows();
-  const following = !study && view === "follow";
-  const personal = !study && view === "you" && !!profile?.interests.length;
+  const personal = !study && view === "you" && (!!profile?.interests.length || follows.length > 0);
   const ranked = useMemo(() => {
     if (!items) return null;
     const base = items.map((it, i) => ({ it, i, ...rankReason(profile, it.topics ?? [], hist, it.title + " " + it.teaser + " " + (it.card?.tags.join(" ") ?? "")) }));
-    const list = study ? base.slice(0, 6) : following ? base.filter((b) => followHit(follows, b.it.title + " " + b.it.teaser + " " + (b.it.card?.tags.join(" ") ?? ""), [...(b.it.topics ?? []), ...(b.it.card?.tags ?? [])])) : base;
+    const list = study ? base.slice(0, 6) : base;
     if (!personal) return { rows: list.map((b) => ({ ...b.it, reason: undefined as string | undefined })), split: -1 };
     // Inside each tier, newer and more relevant both count: relevance (how strongly it matches) plus freshness that fades over about a day.
     const now = Date.now();
     const fresh = (iso: string) => { const t = +new Date(iso); return t ? 1 / (1 + Math.max(0, now - t) / 36e5 / 24) : 0.3; };
     const weight = (b: (typeof base)[number]) => 0.3 * Math.min(b.score, 3) / 3 + 0.7 * fresh(b.it.published);
-    const hit = list.filter((b) => b.match).sort((a, b) => weight(b) - weight(a) || a.i - b.i);
-    const rest = list.filter((b) => !b.match).sort((a, b) => weight(b) - weight(a) || a.i - b.i);
-    return { rows: [...hit, ...rest].map((b) => ({ ...b.it, reason: b.match || b.score > 0 ? b.reason : undefined })), split: hit.length };
-  }, [items, profile, hist, personal, study, following, follows]);
+    const fh = (b: (typeof base)[number]) => followHit(follows, b.it.title + " " + b.it.teaser + " " + (b.it.card?.tags.join(" ") ?? ""), [...(b.it.topics ?? []), ...(b.it.card?.tags ?? [])]);
+    const byW = (a: (typeof base)[number], b: (typeof base)[number]) => weight(b) - weight(a) || a.i - b.i;
+    // 1) stories about what you follow, 2) stories matching your picked interests, 3) everything else
+    const fol = list.filter((b) => fh(b)).sort(byW);
+    const hit = list.filter((b) => !fh(b) && b.match).sort(byW);
+    const rest = list.filter((b) => !fh(b) && !b.match).sort(byW);
+    return { rows: [...fol.map((b) => ({ ...b.it, reason: "You follow " + prettyName(fh(b) ?? "") as string | undefined })), ...[...hit, ...rest].map((b) => ({ ...b.it, reason: b.match || b.score > 0 ? b.reason : undefined }))], split: fol.length + hit.length };
+  }, [items, profile, hist, personal, study, follows]);
 
   const savedTags = useMemo(() => favs.flatMap((f) => (f.card?.tags ?? []).map((t: string) => t.toLowerCase())), [favs]);
   const cardOf = (it: Item) => slots[it.url]?.card ?? it.card ?? undefined;
@@ -308,18 +311,16 @@ export default function Home() {
         <h2>Today’s tech news</h2>
         {!study && (
           <div className="seg" role="group" aria-label="Feed view">
-            <button aria-pressed={personal} onClick={() => { log("view_toggle", { view: "you" }); if (!profile?.interests.length) openProfile(); else setView("you"); }}>For you</button>
-            <button aria-pressed={!personal && !following} onClick={() => { setView("all"); log("view_toggle", { view: "all" }); }}>All news</button>
-            <button aria-pressed={following} onClick={() => { setView("follow"); log("view_toggle", { view: "follow" }); }}>Following{follows.length > 0 ? ` (${follows.length})` : ""}</button>
+            <button aria-pressed={personal} onClick={() => { log("view_toggle", { view: "you" }); if (!profile?.interests.length && !follows.length) openProfile(); else setView("you"); }}>For you</button>
+            <button aria-pressed={!personal} onClick={() => { setView("all"); log("view_toggle", { view: "all" }); }}>Latest</button>
           </div>
         )}
       </div>
-      {!study && <p className="fine" style={{ margin: "10px 0 0" }}>Tap underlined words for a quick explanation, or highlight any text. <button className="linkbtn" onClick={openProfile}>Pick your interests</button> to rank this list for you.</p>}
+      {!study && <p className="fine" style={{ margin: "10px 0 0" }}>Tap underlined words for a quick explanation, or highlight any text. <button className="linkbtn" onClick={openProfile}>Pick your interests</button> or follow a company on any story to personalize this list.</p>}
 
       <div>
         {ranked === null && <p className="empty">Loading stories…</p>}
-        {following && ranked?.rows.length === 0 && <p className="empty">{follows.length === 0 ? "You are not following anything yet. Open a story and tap a company or topic to follow it." : "Nothing new about " + follows.join(", ") + " right now. We will keep looking."}</p>}
-        {!following && ranked?.rows.length === 0 && <p className="empty">Could not load the feed right now. Paste a link above to try a story.</p>}
+        {ranked?.rows.length === 0 && <p className="empty">Could not load the feed right now. Paste a link above to try a story.</p>}
         {personal && ranked && ranked.split === 0 && <p className="fine" style={{ margin: "16px 0 0" }}>No stories match your picks right now. Showing everything instead, and we will keep looking.</p>}
         {ranked?.rows.map((it, idx) => {
           const slot = slots[it.url];
