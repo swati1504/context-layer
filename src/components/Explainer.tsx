@@ -124,10 +124,38 @@ export default function Explainer({ url, card }: { url: string; card: Card }) {
   const [s, setS] = useState<{ st: "load" | "done" | "err"; ex?: Ex; msg?: string }>({ st: "load" });
   useEffect(() => {
     let dead = false;
-    fetch("/api/explainer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) })
-      .then(async (r) => ({ ok: r.ok, j: await r.json() }))
-      .then(({ ok, j }) => { if (dead) return; if (ok) { setS({ st: "done", ex: j.explainer }); log("explainer_view", { url }); } else setS({ st: "err", msg: j.error === "limit" ? "The daily limit has been reached." : "The full picture could not be built for this story." }); })
-      .catch(() => !dead && setS({ st: "err", msg: "The full picture could not be built for this story." }));
+    const fail = (code?: string) => !dead && setS((p) => ({ ...p, st: "err", msg: code === "limit" ? "The daily limit has been reached." : "The full picture could not be built for this story." }));
+    (async () => {
+      try {
+        const r = await fetch("/api/explainer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url, stream: true }) });
+        if (!r.ok) { const j = await r.json().catch(() => ({})); return fail(j.error); }
+        if (!(r.headers.get("content-type") ?? "").includes("ndjson")) {
+          const j = await r.json();
+          if (!dead) { setS({ st: "done", ex: j.explainer }); log("explainer_view", { url }); }
+          return;
+        }
+        // Finished sections arrive one at a time, each already checked against its quotes.
+        const reader = r.body!.getReader();
+        const dec = new TextDecoder();
+        let buf = "";
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let nl;
+          while ((nl = buf.indexOf("\n")) >= 0) {
+            const line = buf.slice(0, nl).trim();
+            buf = buf.slice(nl + 1);
+            if (!line || dead) continue;
+            const e = JSON.parse(line);
+            if (e.t === "section") setS((p) => ({ st: "load", ex: { sections: [...(p.ex?.sections ?? []).slice(0, e.i), e.section], faq: p.ex?.faq ?? [] } }));
+            else if (e.t === "faq") setS((p) => ({ st: "load", ex: { sections: p.ex?.sections ?? [], faq: [...(p.ex?.faq ?? []).slice(0, e.i), e.faq] } }));
+            else if (e.t === "done") { setS({ st: "done", ex: e.explainer }); log("explainer_view", { url }); }
+            else if (e.t === "error") fail(e.code);
+          }
+        }
+      } catch { fail(); }
+    })();
     return () => { dead = true; };
   }, [url]);
 
@@ -142,7 +170,7 @@ export default function Explainer({ url, card }: { url: string; card: Card }) {
     <>
       <div className="sec">
         <h5>The full picture</h5>
-        {s.st === "load" && <p className="skeleton" role="status" style={{ marginTop: 0 }}>Writing the full picture from the sources. This takes about 20 seconds the first time.</p>}
+        {s.st === "load" && !s.ex?.sections.length && <p className="skeleton" role="status" style={{ marginTop: 0 }}>Reading the sources and checking every claim. The first part shows up in a few seconds.</p>}
         {s.st === "err" && <p className="fine">{s.msg}</p>}
         {s.ex?.sections.map((sec, i) => sec.claims.length === 0 ? null : (
           <section className="xsec" key={i}>
@@ -152,6 +180,7 @@ export default function Explainer({ url, card }: { url: string; card: Card }) {
           </section>
         ))}
       </div>
+      {s.st === "load" && !!s.ex?.sections.length && <p className="skeleton" role="status" style={{ marginTop: -8 }}>Checking the rest…</p>}
       {s.ex && s.ex.faq.some((f) => f.answered) && (
         <div className="sec">
           <h5>Go deeper</h5>

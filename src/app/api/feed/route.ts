@@ -1,6 +1,14 @@
 import { NextResponse, after, connection } from "next/server";
 import { getFeed, groupStories } from "@/lib/feed";
 import { buildCard, lookupMany } from "@/lib/cardService";
+import { buildExplainer, lookupExplainer } from "@/lib/explainerService";
+
+let warmingSince = 0; // a run that never finished (instance stopped) stops blocking after 90 seconds
+// Run a few jobs at a time, so one slow story does not hold up the rest.
+async function inPool<T>(items: T[], size: number, fn: (x: T) => Promise<void>) {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => { while (next < items.length) { const x = items[next++]; try { await fn(x); } catch {} } }));
+}
 
 export const maxDuration = 60;
 
@@ -24,7 +32,17 @@ export async function GET(req: Request) {
       }
     }
     for (const i of pending.slice(0, 3)) if (!seen.has(i.url) && todo.length < 8) todo.push(i.url);
-    if (todo.length) after(async () => { for (const u of todo) { try { await buildCard(u); } catch {} } });
+    // Then the full picture for the newest stories, so it is already written when someone opens them.
+    const top = items.slice(0, 8).map((i) => i.url);
+    if (Date.now() - warmingSince > 90_000 && (todo.length || top.length)) {
+      warmingSince = Date.now();
+      after(async () => {
+        try {
+          await inPool(todo, 3, async (u) => { await buildCard(u); });
+          await inPool(top, 3, async (u) => { if (!(await lookupExplainer(u))) await buildExplainer(u); });
+        } finally { warmingSince = 0; }
+      });
+    }
     return NextResponse.json({ items });
   } catch (e) {
     console.error("feed failed:", e);
