@@ -83,6 +83,9 @@ export function followHit(follows: string[], text: string, topics: string[] = []
   return null;
 }
 
+// "ai" -> "AI", "perplexity" -> "Perplexity", "policy and law" -> "Policy and law"
+export const prettyName = (n: string) => { const t = n.trim(); if (t !== t.toLowerCase()) return t; return t.length <= 3 ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1); };
+
 // ---- when you last read each story (powers "what changed since you last read") ----
 const reads = () => get<Record<string, number>>("cl_read", {});
 export const getReadAt = (url: string) => reads()[url] ?? 0;

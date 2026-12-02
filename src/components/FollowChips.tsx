@@ -1,5 +1,5 @@
 "use client";
-import { log, toggleFollow, useFollows } from "@/lib/store";
+import { log, prettyName, toggleFollow, useFollows } from "@/lib/store";
 
 // Companies and topics from this story. Tap one to follow it; its stories collect under Following on the feed.
 export default function FollowChips({ tags }: { tags: string[] }) {
@@ -12,7 +12,7 @@ export default function FollowChips({ tags }: { tags: string[] }) {
       <span className="fine">Follow:</span>
       {list.map((t) => (
         <button key={t} type="button" className="chip" aria-pressed={on(t)} onClick={() => { const v = toggleFollow(t); log("follow", { name: t, on: v }); }}>
-          {on(t) ? "✓ " : "+ "}{t}
+          {on(t) ? "✓ " : "+ "}{prettyName(t)}
         </button>
       ))}
     </div>
