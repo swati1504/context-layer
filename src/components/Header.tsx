@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { COMFORT, INDUSTRIES, INTERESTS, ROLES, openProfile, saveProfile, useProfile, type Profile } from "@/lib/profile";
 import { isStudy, log, pid } from "@/lib/store";
+import { useHandle } from "@/lib/handle";
 
 const LINKS = [
   { href: "/", label: "Feed" },
@@ -90,6 +91,7 @@ function ProfileModal({ onClose, opener }: { onClose: () => void; opener: HTMLEl
 export default function Header() {
   const path = usePathname();
   const profile = useProfile();
+  const handle = useHandle();
   const [theme, setTheme] = useState("light");
   const [open, setOpen] = useState(false);
   const [opener, setOpener] = useState<HTMLElement | null>(null);
@@ -148,6 +150,7 @@ export default function Header() {
           </nav>
           <div className="hdr-right">
             <button className="pill" onClick={openProfile}>{n > 0 ? `Your picks (${n})` : "Personalize"}</button>
+            <Link href="/community/me" className="avbtn" aria-label="Your profile" title={handle ? `Your profile (${handle})` : "Your profile"} aria-current={path.startsWith("/community/me") ? "page" : undefined}>{(handle[0] || "?").toUpperCase()}</Link>
             <button className="iconbtn" onClick={flip} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} title="Switch theme">
               {theme === "dark" ? (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>

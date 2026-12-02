@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getComment, insertComment, listComments, recentComments, sbEnabled } from "@/lib/supabase";
+import { getComment, insertComment, likeComment, listComments, recentComments, sbEnabled } from "@/lib/supabase";
 
 const GENERAL = "community:general";
 const hits = new Map<string, number[]>();
@@ -8,9 +8,9 @@ function limited(key: string) {
   const arr = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
   arr.push(now);
   hits.set(key, arr);
-  return arr.length > 5;
+  return arr.length > (key.startsWith("vote|") ? 30 : 5);
 }
-const pub = ({ id, url, title, parent, name, body, ts }: { id: string; url: string; title: string; parent: string | null; name: string; body: string; ts: string }) => ({ id, url, title, parent, name, body, ts });
+const pub = ({ id, url, title, parent, name, body, ts, likes }: { id: string; url: string; title: string; parent: string | null; name: string; body: string; ts: string; likes?: number }) => ({ id, url, title, parent, name, body, ts, likes: likes ?? 0 });
 
 // GET ?u=<story url> -> that story's comments. No u -> recent conversations across stories.
 export async function GET(req: Request) {
@@ -31,6 +31,12 @@ export async function POST(req: Request) {
   const code = process.env.DISCUSSION_CODE; // optional: if set in Vercel, posting needs this invite code
   if (!sbEnabled) return NextResponse.json({ error: "closed" }, { status: 503 });
   const b = await req.json().catch(() => null);
+  if (b?.vote) {
+    const ip0 = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+    if (limited("vote|" + ip0)) return NextResponse.json({ error: "slow_down" }, { status: 429 });
+    const likes = await likeComment(String(b.vote).slice(0, 60), b.undo ? -1 : 1);
+    return likes === null ? NextResponse.json({ error: "bad_request" }, { status: 400 }) : NextResponse.json({ likes });
+  }
   const url = String(b?.url ?? "").slice(0, 600);
   const title = String(b?.title ?? "").slice(0, 200);
   const name = String(b?.name ?? "").replace(/\s+/g, " ").trim();

@@ -16,7 +16,8 @@ export const canRename = () => get("cl_renamed") !== "1";
 export function rename(v: string): boolean {
   const n = v.replace(/[^\w ]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
   if (n.length < 2 || !canRename()) return false;
-  put("cl_name", n); put("cl_renamed", "1");
+  try { localStorage.setItem("cl_name_at", String(Date.now())); } catch {}
+  put("cl_renamed", "1"); put("cl_name", n);
   return true;
 }
 export function useHandle() {

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { log } from "@/lib/store";
 import { addMine, useHandle } from "@/lib/handle";
 
-type C = { id: string; parent: string | null; name: string; body: string; ts: string };
+type C = { id: string; parent: string | null; name: string; body: string; ts: string; likes?: number };
 const ERR: Record<string, string> = {
   bad_code: "That invite code isn't right.",
   bad_name: "Pick a display name between 2 and 24 characters.",
@@ -21,6 +21,28 @@ const ago = (iso: string) => {
   const m = Math.max(1, Math.round((Date.now() - +new Date(iso)) / 60000));
   return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
+
+const likedSet = (): string[] => { try { return JSON.parse(get("cl_liked") || "[]"); } catch { return []; } };
+function Vote({ c, onChange }: { c: C; onChange: (likes: number) => void }) {
+  const [liked, setLiked] = useState(false);
+  useEffect(() => { setLiked(likedSet().includes(c.id)); }, [c.id]);
+  async function tap() {
+    const next = !liked;
+    setLiked(next);
+    put("cl_liked", JSON.stringify(next ? [...likedSet(), c.id] : likedSet().filter((x) => x !== c.id)));
+    onChange(Math.max(0, (c.likes ?? 0) + (next ? 1 : -1)));
+    try {
+      const r = await fetch("/api/comments", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ vote: c.id, undo: !next }) });
+      if (r.ok) onChange((await r.json()).likes);
+    } catch {}
+  }
+  return (
+    <button type="button" className={"vote" + (liked ? " on" : "")} aria-pressed={liked} aria-label={liked ? "Remove your upvote" : "Upvote this comment"} onClick={tap}>
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2l4.5 7h-9z" fill="currentColor" /></svg>
+      <span>{c.likes ?? 0}</span>
+    </button>
+  );
+}
 
 export function Form({ url, title, parent, onPosted, onCancel, placeholder, needsCode }: { url: string; title: string; parent?: string; onPosted: (c: C) => void; onCancel?: () => void; placeholder: string; needsCode?: boolean }) {
   const name = useHandle();
@@ -67,7 +89,8 @@ export default function Discussion({ url, title, heading = "Discussion", prompt 
     fetch("/api/comments?u=" + encodeURIComponent(url)).then((r) => r.json()).then((j) => { setList(j.comments ?? []); setOpen(j.open !== false); setNeedsCode(!!j.needsCode); }).catch(() => setList([]));
   }, [url]);
   useEffect(() => { load(); }, [load]);
-  const tops = (list ?? []).filter((c) => !c.parent);
+  const setLikes = (id: string, likes: number) => setList((l) => (l ?? []).map((x) => (x.id === id ? { ...x, likes } : x)));
+  const tops = (list ?? []).filter((c) => !c.parent).sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0) || +new Date(a.ts) - +new Date(b.ts));
   const kids = (id: string) => (list ?? []).filter((c) => c.parent === id);
   return (
     <section className="disc" id="discussion" aria-label="Discussion">
@@ -78,11 +101,12 @@ export default function Discussion({ url, title, heading = "Discussion", prompt 
         <div className="cmt" key={c.id}>
           <p className="cmeta"><strong>{c.name}</strong> <span>{ago(c.ts)}</span></p>
           <p className="cbody">{c.body}</p>
-          {open && <button className="linkbtn" onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}>Reply</button>}
+          <div className="cacts"><Vote c={c} onChange={(n) => setLikes(c.id, n)} />{open && <button className="linkbtn" onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}>Reply</button>}</div>
           {kids(c.id).map((k) => (
             <div className="cmt reply" key={k.id}>
               <p className="cmeta"><strong>{k.name}</strong> <span>{ago(k.ts)}</span></p>
               <p className="cbody">{k.body}</p>
+              <div className="cacts"><Vote c={k} onChange={(n) => setLikes(k.id, n)} /></div>
             </div>
           ))}
           {replyTo === c.id && <Form needsCode={needsCode} url={url} title={title} parent={c.id} placeholder="Write a reply" onCancel={() => setReplyTo(null)} onPosted={(n) => { setList((l) => [...(l ?? []), n]); setReplyTo(null); }} />}

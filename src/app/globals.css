@@ -741,3 +741,13 @@ a.w-card:hover .w-go, a.w-card:focus-visible .w-go { opacity: 1; transform: none
 .w-mid { margin-top: 56px; padding: 28px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .w-mid p { margin: 0; font-family: var(--font-serif), Georgia, serif; font-size: 24px; }
 .w-credit { margin: 28px 0 0 !important; font-size: 14px !important; max-width: 60ch; color: var(--faint) !important; }
+/* header profile button */
+.avbtn { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--ink-fg); font-weight: 700; font-size: 14px; text-decoration: none; border: 2px solid transparent; transition: border-color .15s ease; }
+.avbtn:hover, .avbtn[aria-current="page"] { border-color: var(--accent); }
+.meacct { margin: 20px 0 0; }
+.meacct .acct { margin: 0; }
+/* comment votes */
+.cacts { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+.vote { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.vote:hover { border-color: var(--text); color: var(--text); }
+.vote.on { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }

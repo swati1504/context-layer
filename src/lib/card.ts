@@ -48,7 +48,7 @@ Rules:
 - perspectives: 0-3 collective views of what people are saying about the story, grouped by who is speaking (for example "The company", "Critics and some users", "Regulators", "Analysts"). "who" is that group label (use a named organization only when one named source speaks for the group), "stance" is what that group says in one sentence, with a verbatim quote. Never invent a viewpoint.
 - jargon: only terms, acronyms or product names a NON-TECHNICAL reader would not know AND that appear verbatim in your summary or key points. Skip household names (ChatGPT, Google, Amazon, Meta, AI), ordinary English phrases (for example code of conduct), and names of channels, menus or pages. Prefer real technical terms (IP address, encryption, API). 0-3 items, each with a one-sentence plain explanation the text supports.
 - question: one curious question a beginner would ask about the story, under 14 words (for example "What is a usage meter, and does it change anything for me?").
-- tags: 3-6 lowercase tags (companies, topics, who it affects).
+- tags: 3-6 short tags (companies, people, topics, who it affects). Write names the way they are normally written ("OpenAI", "Jensen Huang", "Nvidia"); write plain topics in lowercase ("chip smuggling").
 - If the text does not support a claim, leave it out.`;
 
 // Deterministic date check: every year or month a claim mentions must also appear in the quote that backs it.

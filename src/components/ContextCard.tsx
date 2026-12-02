@@ -192,7 +192,12 @@ export function kindOf(who: string, from: string): Kind {
 }
 export function sayingHeading(sides: { who: string; from: string }[]): string {
   if (sides.length === 0) return "What are people saying?";
-  if (sides.length === 1) return `What does ${sides[0].who.replace(/^(the|a|an)\s+/i, "").trim()} say?`;
+  if (sides.length === 1) {
+    let w = sides[0].who.trim().replace(/^(the|a|an)\s+/i, (m) => m.toLowerCase());
+    if (/^(NSA|FTC|SEC|DOJ|FBI|CIA|FCC|FDA|EU|UN|NATO|CISA|NIST|EPA|DOD|FAA|NTSB|CFPB)\b/.test(w)) w = "the " + w;
+    const plural = /\s(and|&)\s|,/.test(w) || /\b(critics|users|customers|regulators|analysts|officials|lawmakers|researchers|experts|agencies|employees|developers|groups|advocates|investors|senators|authorities|observers|parents|workers|artists|people|opponents|supporters|publishers|creators|scientists|engineers|executives|officers|companies)$/i.test(w);
+    return `What ${plural ? "do" : "does"} ${w} say?`;
+  }
   const kinds = new Set(sides.map((p) => kindOf(p.who, p.from)));
   if (kinds.size === 1 && kinds.has("company") && sides.length >= 3) return "What does the industry say?";
   const names: Record<Kind, string> = { company: "companies", person: "people", official: "officials", expert: "experts" };

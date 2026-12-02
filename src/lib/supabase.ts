@@ -51,7 +51,7 @@ export async function listReports() {
   return r ? ((await r.json()) as Record<string, unknown>[]) : [];
 }
 
-export type Comment = { id: string; url: string; title: string; parent: string | null; name: string; body: string; hidden: boolean; ts: string };
+export type Comment = { id: string; url: string; title: string; parent: string | null; name: string; body: string; hidden: boolean; ts: string; likes?: number };
 export async function listComments(url: string, includeHidden = false) {
   const r = await rest(`comments?url=eq.${encodeURIComponent(url)}${includeHidden ? "" : "&hidden=eq.false"}&select=*&order=ts.asc&limit=300`);
   return r ? ((await r.json()) as Comment[]) : [];
@@ -67,6 +67,13 @@ export async function getComment(id: string) {
 export async function insertComment(c: { url: string; title: string; parent: string | null; name: string; body: string }) {
   const r = await rest("comments", { method: "POST", body: JSON.stringify(c), prefer: "return=representation" });
   return r ? (((await r.json()) as Comment[])[0] ?? null) : null;
+}
+export async function likeComment(id: string, delta: 1 | -1) {
+  const c = await getComment(id);
+  if (!c) return null;
+  const likes = Math.max(0, (c.likes ?? 0) + delta);
+  const r = await rest(`comments?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ likes }), prefer: "return=minimal" });
+  return r ? likes : null;
 }
 export async function setCommentHidden(id: string, hidden: boolean) {
   const r = await rest(`comments?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ hidden }), prefer: "return=minimal" });

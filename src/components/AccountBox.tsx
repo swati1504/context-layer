@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { authEnabled, emailLink, getSession, sb, signInGoogle, signOut } from "@/lib/auth";
 import { syncNow } from "@/lib/sync";
 
-export default function AccountBox() {
+export default function AccountBox({ showSignedIn = false }: { showSignedIn?: boolean }) {
   const [email, setEmail] = useState<string | null | undefined>(undefined);
   const [input, setInput] = useState("");
   const [msg, setMsg] = useState("");
@@ -14,6 +14,7 @@ export default function AccountBox() {
     return () => sub?.data.subscription.unsubscribe();
   }, []);
   if (!authEnabled || email === undefined) return null;
+  if (email && !showSignedIn) return null;
 
   async function send() {
     setBusy(true); setMsg("");

@@ -84,7 +84,15 @@ export function followHit(follows: string[], text: string, topics: string[] = []
 }
 
 // "ai" -> "AI", "perplexity" -> "Perplexity", "policy and law" -> "Policy and law"
-export const prettyName = (n: string) => { const t = n.trim(); if (t !== t.toLowerCase()) return t; return t.length <= 3 ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1); };
+const SMALL = /\b(and|of|the|for|in|on|to|at|with|a|an)\b/;
+export const prettyName = (n: string) => {
+  const t = n.trim();
+  if (t !== t.toLowerCase()) return t;
+  if (!t.includes(" ")) return t.length <= 3 ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1);
+  // Phrases such as "policy and law" read as a sentence; names such as "jensen huang" read as a title.
+  if (SMALL.test(t)) return t[0].toUpperCase() + t.slice(1);
+  return t.split(" ").map((w) => (w.length <= 2 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(" ");
+};
 
 // ---- when you last read each story (powers "what changed since you last read") ----
 const reads = () => get<Record<string, number>>("cl_read", {});

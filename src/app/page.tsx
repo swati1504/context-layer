@@ -97,6 +97,16 @@ export default function Home() {
   const [drag, setDrag] = useState(false);
   const shotRef = useRef<(f: File | undefined) => void>(() => {});
 
+  // When the reader opens a story and comes back, show a clean page: no leftover link and no "Reading…" state.
+  const leftForStory = useRef(false);
+  useEffect(() => {
+    const reset = () => { if (leftForStory.current) { leftForStory.current = false; setPslot(null); setPaste(""); setPasteText(""); setPurl(""); setShotBusy(false); } };
+    reset();
+    window.addEventListener("pageshow", reset);
+    document.addEventListener("visibilitychange", reset);
+    return () => { window.removeEventListener("pageshow", reset); document.removeEventListener("visibilitychange", reset); };
+  }, []);
+
   useEffect(() => {
     const st = isStudy();
     setStudy(st);
@@ -186,8 +196,8 @@ export default function Home() {
     if (!isStudy()) {
       // Open the result on its own page, with a link back to today's news.
       const dest = r.matched || url;
-      if (dest) { router.push(`/story?u=${encodeURIComponent(dest)}`); return; }
-      try { const id = Date.now().toString(36); sessionStorage.setItem("cl_local_" + id, JSON.stringify(r.card)); router.push(`/story?c=${id}`); return; } catch {}
+      if (dest) { leftForStory.current = true; router.push(`/story?u=${encodeURIComponent(dest)}`); return; }
+      try { const id = Date.now().toString(36); sessionStorage.setItem("cl_local_" + id, JSON.stringify(r.card)); leftForStory.current = true; router.push(`/story?c=${id}`); return; } catch {}
     }
     setPslot({ status: "done", card: r.card });
     setTimeout(() => { result.current?.scrollIntoView({ behavior: "smooth", block: "start" }); result.current?.focus(); }, 50);

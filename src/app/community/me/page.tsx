@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import StoryImage from "@/components/StoryImage";
 import { canRename, getMine, rename, useHandle, type Mine } from "@/lib/handle";
 import { prettyName, toggleFollow, useFavs, useFollows } from "@/lib/store";
-import { getSession } from "@/lib/auth";
+import AccountBox from "@/components/AccountBox";
 import { useProfile } from "@/lib/profile";
 
 const HUES = [212, 262, 168, 28, 340, 48, 190, 120];
@@ -20,8 +20,7 @@ export default function Me() {
   const [val, setVal] = useState("");
   const [editing, setEditing] = useState(false);
   const [err, setErr] = useState("");
-  const [email, setEmail] = useState<string | null>(null);
-  useEffect(() => { setMine(getMine()); getSession().then((s) => setEmail(s?.user.email ?? null)); }, []);
+  useEffect(() => { setMine(getMine()); }, []);
   const hue = hueOf(handle || "x");
   const interests = profile?.interests ?? [];
   const stats: { n: number; label: string; href: string }[] = [
@@ -64,7 +63,7 @@ export default function Me() {
         ))}
       </ul>
 
-      <p className="fine meacct">{email ? <>Signed in as <b>{email}</b>. Your saved stories and follows follow you across devices. Your community name stays in this browser.</> : <>Your name and comments are saved in this browser. <Link href="/saved">Sign in</Link> to keep your saved stories and follows on every device.</>}</p>
+      <div className="meacct"><AccountBox showSignedIn /></div>
 
       <h2 className="mehead" id="comments">Your comments</h2>
       {mine.length === 0 && <div className="meempty"><p>No comments yet. Add your take on a story or join a conversation.</p><Link className="btn" href="/community">Browse conversations</Link></div>}
