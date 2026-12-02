@@ -102,7 +102,19 @@ function findPrimaryLink(contentHtml: string, base: string): string | null {
   return null;
 }
 
-export async function fetchArticle(url: string, opts: { withPrimary?: boolean } = {}): Promise<Article> {
+// Card, full picture and perspectives all read the same page, so keep it for a few minutes instead of fetching it each time.
+const recent = new Map<string, { at: number; p: Promise<Article> }>();
+export function fetchArticle(url: string, opts: { withPrimary?: boolean } = {}): Promise<Article> {
+  const k = url + "|" + (opts.withPrimary === false ? "0" : "1");
+  const hit = recent.get(k);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.p;
+  const p = fetchArticleFresh(url, opts);
+  recent.set(k, { at: Date.now(), p });
+  p.catch(() => recent.delete(k));
+  if (recent.size > 40) for (const [key, v] of recent) if (Date.now() - v.at > 10 * 60_000) recent.delete(key);
+  return p;
+}
+async function fetchArticleFresh(url: string, opts: { withPrimary?: boolean } = {}): Promise<Article> {
   const page = await readPage(url);
   const src = lookupSource(page.finalUrl);
   const host = new URL(page.finalUrl).hostname.replace(/^www\./, "");

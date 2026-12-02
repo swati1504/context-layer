@@ -8,7 +8,7 @@ import Explainable from "@/components/Explainable";
 import StoryImage from "@/components/StoryImage";
 import { WhyThis } from "@/components/FeedBits";
 import { addHistory, openProfile, rankReason, readHistory, useProfile } from "@/lib/profile";
-import { FREE_LIMIT, atLimit, isStudy, log, markUsed, useFavs, usedCards } from "@/lib/store";
+import { FREE_LIMIT, atLimit, isStudy, log, markUsed, warmStory, useFavs, usedCards } from "@/lib/store";
 
 type Item = { title: string; url: string; source: string; teaser: string; published: string; topics: string[]; also: { source: string; url: string }[]; card: Card | null };
 type Slot = { status: "loading" | "done" | "error"; card?: Card; error?: string; code?: string };
@@ -154,6 +154,7 @@ export default function Home() {
     if (open[url]) { setOpen((o) => ({ ...o, [url]: false })); return; }
     log("get_context_click", { url, familiarity: fam[url] ?? null, cached: !!cardOf(it) });
     const have = cardOf(it);
+    if (!study) warmStory(url);
     if (have) { setOpen((o) => ({ ...o, [url]: true })); remember(have); return; }
     setSlots((s) => ({ ...s, [url]: { status: "loading" } }));
     const t0 = Date.now();
@@ -366,7 +367,7 @@ export default function Home() {
               )}
               {(!study || stage === "choose") && (
                 <div className="actions">
-                  {rich && <Link className="btn" href={`/story?u=${encodeURIComponent(it.url)}`}>Read the story</Link>}
+                  {rich && <Link className="btn" href={`/story?u=${encodeURIComponent(it.url)}`} onPointerEnter={() => warmStory(it.url)} onTouchStart={() => warmStory(it.url)} onFocus={() => warmStory(it.url)}>Read the story</Link>}
                   <button className="ghost" aria-expanded={isOpen} disabled={slot?.status === "loading"} onClick={() => toggleRow(it)}>
                     {slot?.status === "loading" ? "Reading…" : isOpen ? "Hide context" : rich ? "Quick context" : "Get context"}
                   </button>

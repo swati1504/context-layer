@@ -54,6 +54,14 @@ export const usedCards = () => get<string[]>(mk(), []);
 export function markUsed(url: string) { const u = usedCards(); if (!u.includes(url)) set(mk(), [...u, url]); }
 export const atLimit = (url: string) => !usedCards().includes(url) && usedCards().length >= FREE_LIMIT;
 
+// ---- start building a story's full picture early, so it is ready (or nearly) when the reader gets there ----
+const warmed = new Set<string>();
+export function warmStory(url: string) {
+  if (!url || warmed.has(url)) return;
+  warmed.add(url);
+  fetch("/api/explainer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) }).catch(() => {});
+}
+
 // ---- reported claims ----
 export const getReported = () => get<string[]>("cl_reported", []);
 export function markReported(k: string) { set("cl_reported", [...getReported(), k]); }

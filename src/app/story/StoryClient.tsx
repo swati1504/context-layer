@@ -10,7 +10,7 @@ import { ShareIcon } from "@/components/FeedBits";
 import Related from "@/components/Related";
 import Discussion from "@/components/Discussion";
 import { addHistory } from "@/lib/profile";
-import { log } from "@/lib/store";
+import { log, warmStory } from "@/lib/store";
 
 const MSG: Record<string, string> = {
   blocked: "We could not open the original page. It may sit behind a paywall or block automated readers.",
@@ -40,6 +40,7 @@ export default function Story() {
     setUrl(u);
     if (!u) { setState({ s: "err", msg: "No story link was given." }); return; }
     log("get_context_click", { url: u, via: "share" });
+    warmStory(u); // the full picture builds while the card loads
     fetch("/api/card", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: u }) })
       .then(async (r) => ({ ok: r.ok, j: await r.json() }))
       .then(({ ok, j }) => {
