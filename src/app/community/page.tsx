@@ -23,7 +23,7 @@ export default function Community() {
   return (
     <main className="narrow" style={{ paddingTop: 36 }}>
       <h1 className="page-title">Community</h1>
-      <p className="lede" style={{ marginTop: 0 }}>Readers talk about the news here. Comments are opinions, not reporting. A name is picked for you, so there is nothing to sign up for. <Link href="/community/me">Your profile</Link></p>
+      <p className="lede" style={{ marginTop: 0 }}>Readers talk about the news here. Comments are opinions, not reporting. <Link href="/community/me">Your profile</Link></p>
 
       <div className="ctabs" role="tablist" aria-label="Community sections">
         <button role="tab" aria-selected={tab === "open"} className={tab === "open" ? "on" : ""} onClick={() => setTab("open")}>
