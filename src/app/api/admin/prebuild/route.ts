@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin";
 import { getFeed } from "@/lib/feed";
 import { buildCard, lookupCard } from "@/lib/cardService";
+import { buildPerspectives, lookupPerspectives } from "@/lib/perspectives";
 
 export const maxDuration = 300;
 
@@ -14,6 +15,13 @@ export async function POST(req: Request) {
   const results: { url: string; status: string; verified?: string }[] = [];
   for (const url of urls) {
     try {
+      if (body.perspectives) {
+        if (!(await lookupCard(url))) await buildCard(url);
+        const had = await lookupPerspectives(url);
+        const px = had ?? (await buildPerspectives(url));
+        results.push({ url, status: had ? "perspectives cached" : `perspectives ${px?.kind ?? "none"}: ${px?.groups.length ?? 0} groups`, verified: px?.outlets.join(", ") });
+        continue;
+      }
       if (await lookupCard(url)) { results.push({ url, status: "already built" }); continue; }
       const card = await buildCard(url);
       results.push({ url, status: "built", verified: `${card.verification.verified}/${card.verification.total}` });

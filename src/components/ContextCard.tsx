@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { copyShare, log, markReported, pid, toggleFav, useFavs } from "@/lib/store";
 
 export type Claim = { text: string; quote: string; from: "primary" | "reporting" };
@@ -157,6 +157,28 @@ function Report({ card, url, onDone }: { card: Card; url: string; onDone: () => 
   );
 }
 
+type Px = { kind: "single" | "sides"; groups: { label: string; points: { text: string; quote: string; source: { name: string; url: string } }[] }[] };
+// Other coverage of the same event, built in the background for stories that have sides. Nothing is shown for single-voice stories.
+function usePerspectives(url: string, enabled: boolean): Px | null {
+  const [px, setPx] = useState<Px | null>(null);
+  useEffect(() => {
+    if (!url || !enabled) return;
+    let dead = false;
+    setPx(null);
+    (async () => {
+      try {
+        const g = await (await fetch("/api/perspectives?u=" + encodeURIComponent(url))).json();
+        if (g.p) { if (!dead) setPx(g.p); return; }
+        const r = await fetch("/api/perspectives", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
+        const j = await r.json();
+        if (!dead && j.p) setPx(j.p);
+      } catch {}
+    })();
+    return () => { dead = true; };
+  }, [url, enabled]);
+  return px;
+}
+
 // The "what are they saying" heading names whoever is actually quoted in the story.
 type Kind = "company" | "person" | "official" | "expert";
 const ORG = /\b(inc|corp|corporation|llc|ltd|co|company|labs?|technologies|systems|services|group|bank|ai|cloud|web|network|networks|foundation|university|studios?|motors|airlines|platforms?|software|media)\b/i;
@@ -189,6 +211,8 @@ export default function ContextCard({ card, url, inline = false, extra }: { card
   const sides = [...card.perspectives].sort((a, b) => (a.from === "primary" ? 0 : 1) - (b.from === "primary" ? 0 : 1));
   const passages = 1 + card.key_points.length + card.how_it_works.length + card.perspectives.length;
   const rep = card.sources.find((s) => s.kind === "reporting");
+  const px = usePerspectives(url, !url.startsWith("local:"));
+  const groups = px?.groups ?? [];
   const quoteFor = (term: string) => [...card.how_it_works, ...card.key_points].find((c) => (c.text + c.quote).toLowerCase().includes(term.toLowerCase()))?.quote ?? card.how_it_works[0]?.quote ?? card.summary.quote;
 
   return (
@@ -231,16 +255,34 @@ export default function ContextCard({ card, url, inline = false, extra }: { card
         </div>
       )}
 
-      <div className="sec">
-        <h5>{sayingHeading(sides)}</h5>
-        {sides.length === 0 && <p style={{ margin: 0, color: "var(--muted)" }}>This story reports one account. Nobody else is quoted in it.</p>}
-        {sides.map((p, i) => (
-          <div className="side" key={i}>
-            <b>{p.who}{p.from === "primary" && <span className="tag-from">From the company</span>}</b>
-            <ClaimLine c={{ text: p.stance, quote: p.quote, from: p.from }} card={card} section="perspective" url={url} />
-          </div>
-        ))}
-      </div>
+      {groups.length > 0 ? (
+        <div className="sec">
+          <h5>Where do people stand?</h5>
+          {groups.map((g, gi) => (
+            <div className="side" key={gi}>
+              <b>{g.label}</b>
+              {g.points.map((pt, i) => {
+                const href = fragmentUrl(pt.source.url, pt.quote);
+                return (
+                  <div className="claim" key={i}>
+                    <p>{pt.text}{href && <a className="tag-from" href={href} target="_blank" rel="noopener noreferrer" title={`Read this in ${pt.source.name}`} aria-label={`Source: ${pt.source.name}. ${pt.text.slice(0, 60)}`} onClick={() => log("claim_opened", { url, section: "perspective_multi" })}>{pt.source.name}</a>}</p>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      ) : sides.length > 0 && (
+        <div className="sec">
+          <h5>{sayingHeading(sides)}</h5>
+          {sides.map((p, i) => (
+            <div className="side" key={i}>
+              <b>{p.who}{p.from === "primary" && <span className="tag-from">From the company</span>}</b>
+              <ClaimLine c={{ text: p.stance, quote: p.quote, from: p.from }} card={card} section="perspective" url={url} />
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="foot">
         <div className="row2">
@@ -248,6 +290,9 @@ export default function ContextCard({ card, url, inline = false, extra }: { card
             Sources:{" "}
             {card.sources.map((s, i) => (
               <span key={s.url}>{i > 0 && " · "}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>{s.kind === "primary" ? " (company announcement)" : ""}</span>
+            ))}
+            {[...new Map(groups.flatMap((g) => g.points.map((pt) => pt.source)).filter((o) => !card.sources.some((c) => c.url === o.url)).map((o) => [o.url, o])).values()].map((o) => (
+              <span key={o.url}>{" · "}<a href={o.url} target="_blank" rel="noopener noreferrer">{o.name}</a></span>
             ))}
           </span>
           {url && <button className="quiet" aria-pressed={isFav} onClick={() => { const on = toggleFav({ url, title: card.headline, source: rep?.name ?? "", card }); log("favorite", { url, on }); }}>{isFav ? "Saved" : "Save"}</button>}

@@ -1,0 +1,155 @@
+import { z } from "zod";
+import { llmJson } from "./llm";
+import { quoteExists } from "./verify";
+import { datesOk, supportCheck } from "./card";
+import { fetchArticle, type Article } from "./fetchArticle";
+import { getFeed } from "./feed";
+import { lookupSource } from "./sources";
+import { lookupCard, LimitError } from "./cardService";
+import { getCachedCard, saveCard } from "./supabase";
+import { takeBudget } from "./budget";
+
+// Multi-source perspectives. The AI first labels a story as a single voice (a plain announcement) or one with sides.
+// Only stories with sides get other coverage of the same event read and compared. The label itself is never shown to readers.
+export type Point = { text: string; quote: string; source: { name: string; url: string } };
+export type Group = { label: string; points: Point[] };
+export type Perspectives = { rev: 1; kind: "single" | "sides"; groups: Group[]; outlets: string[] };
+
+const key = (url: string) => "p1:" + url;
+const mem = new Map<string, Perspectives>();
+const inflight = new Map<string, Promise<Perspectives | null>>();
+const isP = (c: unknown): c is Perspectives => (c as { rev?: number } | null)?.rev === 1 && Array.isArray((c as Perspectives).groups);
+
+export async function lookupPerspectives(url: string): Promise<Perspectives | null> {
+  const m = mem.get(url);
+  if (m) return m;
+  const s = await getCachedCard(key(url));
+  if (isP(s)) { mem.set(url, s); return s; }
+  return null;
+}
+
+// ---------- step 1: is this a story with sides? ----------
+const KindOut = z.object({ has_sides: z.boolean() });
+const kindSchema = { type: "object", additionalProperties: false, required: ["has_sides"], properties: { has_sides: { type: "boolean" } } };
+const KIND_SYSTEM = `You label a tech news story. Answer has_sides=true when reasonable people or groups would react to it differently: a product or model release that some will praise and others will criticize, a regulation or government action, a lawsuit, a dispute, layoffs, a safety, privacy or security controversy, a contested deal, a high-stakes policy change. Answer has_sides=false for plain announcements and updates with one natural voice: a funding round, a minor feature or app update, a hire, a partnership, a straightforward launch with nothing contested.`;
+
+// ---------- step 2: find other coverage of the same event ----------
+const STOP = new Set(["the", "a", "an", "to", "of", "in", "for", "and", "on", "is", "its", "it", "as", "at", "by", "with", "from", "that", "this", "new", "says", "will", "are", "be", "how", "what", "why", "may", "could", "after", "over", "into"]);
+const words = (t: string) => new Set(t.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)));
+function related(a: Set<string>, b: Set<string>) {
+  let n = 0;
+  for (const w of a) if (b.has(w)) n++;
+  return n >= 3 && n / Math.min(a.size, b.size) >= 0.45;
+}
+const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+const strip = (s: string) => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, " ").trim();
+const noOutlet = (h: string) => h.replace(/\s+[-–—|]\s+[^-–—|]{2,40}$/, "").trim();
+
+async function otherCoverage(url: string, titles: string[]): Promise<string[]> {
+  const mine = hostOf(url);
+  const ref = titles.map(words);
+  const cands: { url: string; approved: boolean; score: number }[] = [];
+  const add = (u: string, title: string) => {
+    if (!/^https?:\/\//.test(u) || hostOf(u) === mine || u === url) return;
+    const w = words(title);
+    if (!ref.some((r) => related(r, w))) return;
+    cands.push({ url: u, approved: !!lookupSource(u), score: Math.max(...ref.map((r) => [...r].filter((x) => w.has(x)).length)) });
+  };
+  try { for (const it of await getFeed()) add(it.url, it.title); } catch {}
+  for (const q of titles.slice(0, 2)) {
+    try {
+      const res = await fetch(`https://www.bing.com/news/search?q=${encodeURIComponent(noOutlet(q))}&format=rss`, { headers: { "user-agent": "Mozilla/5.0 (compatible; ContextLayerBot/0.1)" }, signal: AbortSignal.timeout(8000), next: { revalidate: 3600 } });
+      if (!res.ok) continue;
+      const xml = await res.text();
+      for (const b of xml.match(/<item[\s\S]*?<\/item>/gi) ?? []) {
+        const title = strip(b.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
+        let u = strip(b.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] ?? "");
+        try { const t = new URL(u).searchParams.get("url"); if (t) u = t; } catch {}
+        add(u, noOutlet(title));
+      }
+    } catch {}
+  }
+  cands.sort((a, b) => Number(b.approved) - Number(a.approved) || b.score - a.score);
+  const seen = new Set<string>();
+  return cands.filter((c) => { const h = hostOf(c.url); if (seen.has(h)) return false; seen.add(h); return true; }).slice(0, 5).map((c) => c.url);
+}
+
+// ---------- step 3: read them together and pull out who says what ----------
+const Raw = z.object({
+  same_event: z.array(z.boolean()),
+  groups: z.array(z.object({ label: z.string(), points: z.array(z.object({ text: z.string(), quote: z.string(), source: z.number() })) })),
+});
+const schema = {
+  type: "object", additionalProperties: false, required: ["same_event", "groups"],
+  properties: {
+    same_event: { type: "array", items: { type: "boolean" } },
+    groups: { type: "array", items: { type: "object", additionalProperties: false, required: ["label", "points"], properties: { label: { type: "string" }, points: { type: "array", items: { type: "object", additionalProperties: false, required: ["text", "quote", "source"], properties: { text: { type: "string" }, quote: { type: "string" }, source: { type: "number" } } } } } } },
+  },
+};
+const SYSTEM = `You compare how different sources cover the SAME tech news event, for a reader with no tech background. You get numbered sources: SOURCE 0 is the main article; the others are other coverage that may or may not be about the same event.
+Rules:
+- same_event: one boolean per source, in order. true only if that source reports the very same event (not just the same company or topic). Ignore sources that are false.
+- groups: 2-4 groups of viewpoints, each with a short label of at most 4 words that names the stance, for example "What is working", "Concerns and limits", "Rivals", "Regulators", "Analysts". Only make a group for a viewpoint some source actually states. If every source says the same thing, return fewer groups or none. Never invent a viewpoint or balance for its own sake.
+- Each group has 1-3 points. A point is ONE plain sentence that says who holds the view ("Critics say...", "Anthropic says...", "Analysts at Gartner say..."), plus "quote": an EXACT, verbatim passage (20-200 characters) copied from the source it comes from, and "source": that source's number.
+- A point must be fully supported by its quote, including who said it, timing, scope and certainty. Attribute opinions to the people or groups who hold them; never state an opinion as fact. Use only the provided texts.
+- Prefer points from different sources so the reader sees real variety.`;
+
+async function build(url: string): Promise<Perspectives | null> {
+  const card = await lookupCard(url);
+  if (!card) return null;
+  if (!takeBudget()) throw new LimitError("limit");
+
+  const k = await llmJson({ system: KIND_SYSTEM, user: `Headline: ${card.headline}\nSummary: ${card.summary.text}\n${card.key_points.map((c) => "- " + c.text).join("\n")}`, schemaName: "story_kind", schema: kindSchema });
+  if (!KindOut.parse(k.json).has_sides) return { rev: 1, kind: "single", groups: [], outlets: [] };
+
+  const urls = await otherCoverage(url, [card.publisher_headline, card.headline]);
+  const main = await fetchArticle(url, { withPrimary: true });
+  const others: Article[] = [];
+  const got = await Promise.allSettled(urls.map((u) => fetchArticle(u, { withPrimary: false })));
+  for (const g of got) if (g.status === "fulfilled" && g.value.text.length > 800 && others.length < 3) others.push(g.value);
+
+  // Source 0 is the main article, then the company's own announcement if there is one, then the other coverage.
+  const srcs: { name: string; url: string; text: string }[] = [{ name: main.sourceName, url: main.url, text: main.text }];
+  if (main.primary) srcs.push({ name: main.primary.name, url: main.primary.url, text: main.primary.text });
+  for (const o of others) srcs.push({ name: o.sourceName, url: o.url, text: o.text });
+  if (srcs.length < 2) return { rev: 1, kind: "sides", groups: [], outlets: [] };
+
+  const user = srcs.map((s, i) => `SOURCE ${i} (${s.name}):\n${s.text.slice(0, i === 0 ? 11000 : 7000)}`).join("\n\n---\n\n");
+  const r = await llmJson({ system: SYSTEM, user, schemaName: "perspectives", schema });
+  const raw = Raw.parse(r.json);
+  const okSrc = (i: number) => i === 0 || raw.same_event[i] === true;
+
+  type Cand = { gi: number; p: Point };
+  const cands: Cand[] = [];
+  raw.groups.forEach((g, gi) => {
+    for (const p of g.points) {
+      const s = srcs[p.source];
+      if (!s || !okSrc(p.source) || !quoteExists(s.text, p.quote) || !datesOk(p.text, p.quote)) continue;
+      cands.push({ gi, p: { text: p.text, quote: p.quote, source: { name: s.name, url: s.url } } });
+    }
+  });
+  const { bad } = await supportCheck(cands.map((c) => ({ t: c.p.text, q: c.p.quote })));
+  const keep = cands.filter((_, i) => !bad.has(i));
+  const groups: Group[] = [];
+  raw.groups.forEach((g, gi) => {
+    const points = keep.filter((c) => c.gi === gi).map((c) => c.p);
+    if (points.length) groups.push({ label: g.label.trim().replace(/[.:]+$/, ""), points });
+  });
+  const total = groups.reduce((n, g) => n + g.points.length, 0);
+  const outlets = [...new Set(groups.flatMap((g) => g.points.map((p) => p.source.name)))];
+  // A comparison needs at least two real viewpoints, from two groups or two sources.
+  if (total < 2 || (groups.length < 2 && outlets.length < 2)) return { rev: 1, kind: "sides", groups: [], outlets: [] };
+  return { rev: 1, kind: "sides", groups, outlets };
+}
+
+export function buildPerspectives(url: string): Promise<Perspectives | null> {
+  const running = inflight.get(url);
+  if (running) return running;
+  const p = (async () => {
+    const out = await build(url);
+    if (out) { mem.set(url, out); await saveCard(key(url), out); }
+    return out;
+  })().finally(() => inflight.delete(url));
+  inflight.set(url, p);
+  return p;
+}
