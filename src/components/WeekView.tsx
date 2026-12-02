@@ -23,7 +23,7 @@ export default function WeekView() {
       <h1 className="page-title">This week in tech</h1>
       {w && <p className="fine" style={{ margin: "0 0 6px" }}>Week of {fmt(w.weekOf)} to {fmt(w.weekEnd)}</p>}
       <p className="lede" style={{ marginTop: 0 }}>Three changes worth knowing about, and who each one affects. Every sentence links to the passage it comes from.</p>
-      <div className="actions" style={{ marginBottom: 8 }}>
+      <div className="actions" style={{ marginBottom: 8, display: "flex", justifyContent: "flex-end" }}>
         <button className="ghost" onClick={async () => { try { await navigator.clipboard.writeText(location.href); setCopied(true); log("share", { page: "week" }); setTimeout(() => setCopied(false), 2000); } catch {} }}>{copied ? "Link copied" : "Share this roundup"}</button>
       </div>
       {w === undefined && <p className="skeleton" role="status">Putting this week together. The first load can take about 30 seconds.</p>}
