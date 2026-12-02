@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Enter from "./Enter";
-import Tour, { HeroCard } from "./Tour";
+import Tour, { HeroCard, Scrolly, Reveal } from "./Tour";
 
 export const metadata: Metadata = {
   title: "Context Layer: understand the story, not just the headline",
@@ -21,27 +21,14 @@ export default function Welcome() {
         <HeroCard />
       </section>
 
-      <section className="w-how" aria-label="How it works">
-        <ol>
-          <li><b>Paste a link</b><span>Or a screenshot. Or pick a story from the feed.</span></li>
-          <li><b>We read and check it</b><span>Every claim has to be found in the article first.</span></li>
-          <li><b>You get the story</b><span>Plain words, sources attached, questions welcome.</span></li>
-        </ol>
-      </section>
-
       <section className="w-problem" aria-label="The problem">
-        <h2>Tech news assumes you already know the story.</h2>
-        <div className="w-pairs">
-          <div className="w-pair"><p className="w-bad">“Federated learning”, “inference”, “Series C”. Nobody explains them.</p><p className="w-good">Jargon is underlined and explained in plain words, right where you are.</p></div>
-          <div className="w-pair"><p className="w-bad">Big claims, and no way to tell where they came from.</p><p className="w-good">Every claim links to the exact passage in the article.</p></div>
-          <div className="w-pair"><p className="w-bad">One outlet, one angle, and you can’t tell what’s missing.</p><p className="w-good">See where people stand, with each side linked to its coverage.</p></div>
-          <div className="w-pair"><p className="w-bad">A story you read last week has moved on, and you missed it.</p><p className="w-good">Come back and see what changed since you last read it.</p></div>
-        </div>
+        <Reveal text="Tech news assumes you already know the story. Jargon nobody explains. Claims with no source. One outlet, one angle. A story that moved on while you were away. Context Layer fixes all four." />
       </section>
 
       <section className="w-tour" aria-label="What you get">
-        <h2>Try it right here</h2>
-        <Tour />
+        <h2>Here’s how it works</h2>
+        <Scrolly />
+        <div className="tour-mobile"><Tour /></div>
       </section>
 
       <section className="w-all" aria-label="Everything included">

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const S = [
   { id: "s1", pre: "CloudVault said Tuesday it will use ", term: "federated learning", post: " to improve search across customer backups." },
@@ -69,7 +69,7 @@ export default function Tour() {
 }
 
 function Explain() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   return (
     <>
       <Article onTerm={() => setOpen(!open)} termOpen={open} />
@@ -79,7 +79,7 @@ function Explain() {
 }
 
 function Check() {
-  const [src, setSrc] = useState<string | null>(null);
+  const [src, setSrc] = useState<string | null>("s2");
   const claims = [
     { t: "Backups of customers who don’t opt out by March 3 will be used to train its models.", id: "s2" },
     { t: "Opting out is done in account settings.", id: "s3" },
@@ -104,7 +104,7 @@ function Ask() {
     { q: "Where do I opt out?", a: "In account settings, under Privacy.", ids: ["s3"] },
     { q: "Will it train on my photos?", a: "", ids: [] as string[] },
   ];
-  const [i, setI] = useState<number | null>(null);
+  const [i, setI] = useState<number | null>(0);
   const cur = i === null ? null : qs[i];
   return (
     <>
@@ -163,18 +163,85 @@ function Changes() {
   );
 }
 
+function Stage({ tab }: { tab: Tab }) {
+  return (
+    <div className="tour-stage" key={tab}>
+      {tab === "explain" && <Explain />}
+      {tab === "check" && <Check />}
+      {tab === "ask" && <Ask />}
+      {tab === "views" && <Views />}
+      {tab === "follow" && <Follow />}
+      {tab === "changes" && <Changes />}
+    </div>
+  );
+}
+
+/* Desktop: the story stays put while you scroll and each step acts on it */
+export function Scrolly() {
+  const [active, setActive] = useState<Tab>("explain");
+  const refs = useRef<(HTMLElement | null)[]>([]);
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) if (e.isIntersecting) setActive(e.target.getAttribute("data-tab") as Tab);
+    }, { rootMargin: "-40% 0px -40% 0px" });
+    refs.current.forEach((r) => r && io.observe(r));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div className="scrolly">
+      <ol className="sc-steps">
+        {TABS.map((x, i) => (
+          <li key={x.id} data-tab={x.id} ref={(el) => { refs.current[i] = el; }} className={"sc-step" + (active === x.id ? " on" : "")}>
+            <h3>{x.title}</h3>
+            <p>{x.text}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="sc-side">
+        <div className="sc-stage"><Stage tab={active} /></div>
+        <p className="tour-note">Everything here is clickable. The story is made up.</p>
+      </div>
+    </div>
+  );
+}
+
+/* Words darken as you scroll past them */
+export function Reveal({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const words = text.split(" ");
+  const [p, setP] = useState(1);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const f = () => {
+      const r = ref.current!.getBoundingClientRect(), vh = window.innerHeight;
+      setP(Math.max(0, Math.min(1, (vh * 0.85 - r.top) / (r.height + vh * 0.25))));
+    };
+    f();
+    window.addEventListener("scroll", f, { passive: true });
+    window.addEventListener("resize", f);
+    return () => { window.removeEventListener("scroll", f); window.removeEventListener("resize", f); };
+  }, []);
+  return <p ref={ref} className="reveal">{words.map((w, i) => <span key={i} className={i / words.length < p ? "on" : ""}>{w} </span>)}</p>;
+}
+
 /* Hero: a live story card */
 export function HeroCard() {
   const [term, setTerm] = useState(false);
   const [src, setSrc] = useState(false);
+  const touched = useRef(false);
+  useEffect(() => {
+    const a = setTimeout(() => { if (!touched.current) setTerm(true); }, 1200);
+    const b = setTimeout(() => { if (!touched.current) setSrc(true); }, 2800);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
   return (
     <div className="hc">
       <div className="hc-card">
         <p className="art-meta">Today in tech</p>
         <h4>CloudVault will train its AI on customer backups</h4>
-        <p className={"art-s"}>CloudVault said Tuesday it will use <button className="term" aria-expanded={term} onClick={() => setTerm(!term)}>federated learning</button> to improve search across customer backups.</p>
+        <p className={"art-s"}>CloudVault said Tuesday it will use <button className="term" aria-expanded={term} onClick={() => { touched.current = true; setTerm(!term); }}>federated learning</button> to improve search across customer backups.</p>
         {term && <p className="st-pop"><b>federated learning:</b> {DEF}</p>}
-        <p className={"art-s" + (src ? " hit" : "")}>Customers who do not opt out by March 3 will have their backups used to train its models <button className={"cite" + (src ? " on" : "")} aria-pressed={src} onClick={() => setSrc(!src)}>1</button></p>
+        <p className={"art-s" + (src ? " hit" : "")}>Customers who do not opt out by March 3 will have their backups used to train its models <button className={"cite" + (src ? " on" : "")} aria-pressed={src} onClick={() => { touched.current = true; setSrc(!src); }}>1</button></p>
         {src && <p className="passage">“<mark>Customers who do not opt out by March 3 will have their backups scanned and used to train the company's models.</mark>”</p>}
         {!term && !src && <p className="st-hint">Go on, tap the underline and the 1.</p>}
       </div>
