@@ -15,7 +15,7 @@ export type Point = { text: string; quote: string; source: { name: string; url: 
 export type Group = { label: string; points: Point[] };
 export type Perspectives = { rev: 1; kind: "single" | "sides"; groups: Group[]; outlets: string[]; dbg?: Record<string, unknown> };
 
-const key = (url: string) => "p2:" + url;
+const key = (url: string) => "p3:" + url;
 const mem = new Map<string, Perspectives>();
 const inflight = new Map<string, Promise<Perspectives | null>>();
 const isP = (c: unknown): c is Perspectives => (c as { rev?: number } | null)?.rev === 1 && Array.isArray((c as Perspectives).groups);
@@ -43,6 +43,14 @@ function related(a: Set<string>, b: Set<string>) {
 }
 const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 const strip = (s: string) => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, " ").trim();
+const NAMES: Record<string, string> = { "bloomberg.com": "Bloomberg", "news.bloomberglaw.com": "Bloomberg Law", "nytimes.com": "The New York Times", "wsj.com": "The Wall Street Journal", "washingtonpost.com": "The Washington Post", "ft.com": "Financial Times", "theguardian.com": "The Guardian", "bbc.com": "BBC", "bbc.co.uk": "BBC", "axios.com": "Axios", "politico.com": "Politico", "theinformation.com": "The Information", "engadget.com": "Engadget", "zdnet.com": "ZDNet", "venturebeat.com": "VentureBeat", "forbes.com": "Forbes", "businessinsider.com": "Business Insider", "9to5mac.com": "9to5Mac", "9to5google.com": "9to5Google", "cnet.com": "CNET", "theregister.com": "The Register", "semafor.com": "Semafor", "fortune.com": "Fortune", "nbcnews.com": "NBC News", "cbsnews.com": "CBS News", "abcnews.go.com": "ABC News", "npr.org": "NPR", "time.com": "TIME", "gizmodo.com": "Gizmodo", "mashable.com": "Mashable", "techradar.com": "TechRadar", "pcmag.com": "PCMag", "tomsguide.com": "Tom's Guide", "thenextweb.com": "The Next Web", "siliconangle.com": "SiliconANGLE", "geekwire.com": "GeekWire" };
+const niceName = (name: string, url: string) => {
+  const h = hostOf(url);
+  if (NAMES[h]) return NAMES[h];
+  if (name !== h && !name.includes(".")) return name; // already a proper outlet name
+  const base = h.replace(/^(www|news|m|amp)\./, "").split(".").slice(0, -1).join(".") || h;
+  return base.charAt(0).toUpperCase() + base.slice(1);
+};
 const noOutlet = (h: string) => h.replace(/\s+[-–—|]\s+[^-–—|]{2,40}$/, "").trim();
 
 async function otherCoverage(url: string, titles: string[]): Promise<string[]> {
@@ -89,7 +97,7 @@ const schema = {
 const SYSTEM = `You compare how different sources cover the SAME tech news event, for a reader with no tech background. You get numbered sources: SOURCE 0 is the main article; the others are other coverage that may or may not be about the same event.
 Rules:
 - same_event: one boolean per source, in order. true only if that source reports the very same event (not just the same company or topic). Ignore sources that are false.
-- groups: 2-4 groups of viewpoints, each with a short label of at most 4 words that names the stance, for example "What is working", "Concerns and limits", "Rivals", "Regulators", "Analysts". Only make a group for a viewpoint some source actually states. If every source says the same thing, return fewer groups or none. Never invent a viewpoint or balance for its own sake.
+- groups: 2-4 groups, one per DIFFERENT viewpoint or party, each with a short label of at most 4 words naming who holds it or what they argue, for example "Supporters", "Critics", "Rivals", "Senate Republicans", "The company", "Analysts", "Regulators". A group is a stance or a party, NOT a topic or theme. Two groups must disagree, differ in what they emphasize, or come from different parties. If the sources only repeat the same facts and nobody argues a different view, return an empty groups list. Never invent a viewpoint or balance for its own sake, and never split one shared fact into two groups.
 - Each group has 1-3 points. A point is ONE plain sentence that says who holds the view ("Critics say...", "Anthropic says...", "Analysts at Gartner say..."), plus "quote": an EXACT, verbatim passage (20-200 characters) copied from the source it comes from, and "source": that source's number.
 - A point must be fully supported by its quote, including who said it, timing, scope and certainty. Attribute opinions to the people or groups who hold them; never state an opinion as fact. Use only the provided texts.
 - Prefer points from different sources so the reader sees real variety.`;
@@ -129,7 +137,7 @@ async function build(url: string): Promise<Perspectives | null> {
     for (const p of g.points) {
       const s = srcs[p.source];
       if (!s || !okSrc(p.source) || !quoteExists(s.text, p.quote) || !datesOk(p.text, p.quote)) continue;
-      cands.push({ gi, p: { text: p.text, quote: p.quote, source: { name: s.name, url: s.url } } });
+      cands.push({ gi, p: { text: p.text, quote: p.quote, source: { name: niceName(s.name, s.url), url: s.url } } });
     }
   });
   const { bad } = await supportCheck(cands.map((c) => ({ t: c.p.text, q: c.p.quote })));
