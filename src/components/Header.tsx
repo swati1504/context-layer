@@ -12,7 +12,6 @@ const LINKS = [
   { href: "/digest", label: "Digest" },
   { href: "/saved", label: "Saved" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/welcome", label: "About" },
 ];
 
 function Logo() {

@@ -100,10 +100,6 @@ export default function Home() {
   useEffect(() => {
     const st = isStudy();
     setStudy(st);
-    try {
-      const q = new URLSearchParams(window.location.search);
-      if (!st && !q.get("u") && !q.get("home") && !localStorage.getItem("cl_seen")) { window.location.replace("/welcome"); return; }
-    } catch {}
     setUsed(usedCards().length);
     setHist(readHistory());
     loadFeed(true);
