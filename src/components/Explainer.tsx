@@ -104,9 +104,9 @@ function Assistant({ url, card, suggestions }: { url: string; card: Card; sugges
           {x.state === "done" && x.background && <p className="bg"><small>{BG}</small>{x.background}</p>}
         </div>
       ))}
-      {left > 0 && log2.length === 0 && suggestions.length > 0 && (
+      {left > 0 && suggestions.some((t) => !log2.some((x) => x.q === t.q)) && (
         <div className="chips" role="group" aria-label="Suggested questions">
-          {suggestions.map((t) => <button type="button" className="chip" key={t.q} onClick={() => pick(t)}>{t.q}</button>)}
+          {suggestions.filter((t) => !log2.some((x) => x.q === t.q)).map((t) => <button type="button" className="chip" key={t.q} onClick={() => pick(t)}>{t.q}</button>)}
         </div>
       )}
       {left > 0 ? (
@@ -160,11 +160,9 @@ export default function Explainer({ url, card }: { url: string; card: Card }) {
   }, [url]);
 
   const secStarts: number[] = [];
-  const faqStarts: number[] = [];
   if (s.ex) {
     let n = 1;
     for (const sec of s.ex.sections) { secStarts.push(n); n += sec.claims.length; }
-    for (const f of s.ex.faq) { faqStarts.push(n); n += f.answers.length; }
   }
   return (
     <>
@@ -187,18 +185,7 @@ export default function Explainer({ url, card }: { url: string; card: Card }) {
           <span className="bar" style={{ height: 14, width: "82%" }} />
         </div>
       )}
-      {s.ex && s.ex.faq.some((f) => f.answered) && (
-        <div className="sec">
-          <h5>Go deeper</h5>
-          {s.ex.faq.map((f, i) => !f.answered ? null : (
-            <details className="faq" key={i}>
-              <summary>{f.question}</summary>
-              <Cited claims={f.answers} card={card} start={faqStarts[i]} />
-            </details>
-          ))}
-        </div>
-      )}
-      <Assistant url={url} card={card} suggestions={(s.ex?.faq ?? []).filter((f) => f.answered && f.answers.length > 0).map((f) => ({ q: f.question, parts: f.answers })).slice(0, 4)} />
+      <Assistant url={url} card={card} suggestions={(s.ex?.faq ?? []).filter((f) => f.answered && f.answers.length > 0).map((f) => ({ q: f.question, parts: f.answers })).slice(0, 5)} />
     </>
   );
 }
