@@ -708,8 +708,8 @@ a.tag-from:hover { background: var(--accent); color: #fff; }
 .sc-step h3 { font-family: var(--font-serif), Georgia, serif; font-weight: 500; font-size: 32px; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
 .sc-step p { margin: 0; color: var(--muted); font-size: 18px; line-height: 1.6; max-width: 40ch; }
 .sc-side { position: sticky; top: 96px; align-self: start; padding: 12vh 0; }
-.sc-stage { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: var(--shadow); min-height: 420px; }
-.sc-stage .tour-stage { min-height: 0; }
+.sc-stage { min-height: 420px; }
+.sc-stage .tour-stage { min-height: 0; } .sc-stage .art { box-shadow: var(--shadow); background: var(--panel); }
 .sc-side .tour-note { margin: 12px 0 0; }
 @media (max-width: 860px) {
   .scrolly { display: none; }
