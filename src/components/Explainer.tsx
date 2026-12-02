@@ -170,7 +170,7 @@ export default function Explainer({ url, card }: { url: string; card: Card }) {
     <>
       <div className="sec">
         <h5>The full picture</h5>
-        {s.st === "load" && !s.ex?.sections.length && <p className="skeleton" role="status" style={{ marginTop: 0 }}>Reading the sources and checking every claim. The first part shows up in a few seconds.</p>}
+        {s.st === "load" && !s.ex?.sections.length && <p className="skeleton" role="status" style={{ marginTop: 0 }}>Reading the sources…</p>}
         {s.st === "err" && <p className="fine">{s.msg}</p>}
         {s.ex?.sections.map((sec, i) => sec.claims.length === 0 ? null : (
           <section className="xsec" key={i}>
@@ -180,7 +180,13 @@ export default function Explainer({ url, card }: { url: string; card: Card }) {
           </section>
         ))}
       </div>
-      {s.st === "load" && !!s.ex?.sections.length && <p className="skeleton" role="status" style={{ marginTop: -8 }}>Checking the rest…</p>}
+      {s.st === "load" && !!s.ex?.sections.length && (
+        <div className="skel" role="status" aria-label="More is loading">
+          <span className="bar" style={{ height: 22, width: "55%" }} />
+          <span className="bar" style={{ height: 14, width: "100%" }} />
+          <span className="bar" style={{ height: 14, width: "82%" }} />
+        </div>
+      )}
       {s.ex && s.ex.faq.some((f) => f.answered) && (
         <div className="sec">
           <h5>Go deeper</h5>

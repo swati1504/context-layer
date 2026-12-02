@@ -438,3 +438,10 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 @media (max-width: 480px) { .lede.keys { font-size: 13px; } .lede.keys span + span::before { margin: 0 8px; } }
 a.tag-from { text-decoration: none; }
 a.tag-from:hover { background: var(--accent); color: #fff; }
+
+/* grey placeholder bars where the next section will appear */
+.skel { margin: 8px 0 28px; display: grid; gap: 10px; }
+.skel .bar { display: block; position: relative; overflow: hidden; border-radius: 6px; background: var(--line, #e4e0d6); }
+.skel .bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent); transform: translateX(-100%); animation: skelsweep 1.6s infinite; }
+@keyframes skelsweep { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .skel .bar::after { animation: none; } }
