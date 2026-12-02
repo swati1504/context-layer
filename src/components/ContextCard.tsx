@@ -157,6 +157,28 @@ function Report({ card, url, onDone }: { card: Card; url: string; onDone: () => 
   );
 }
 
+// The "what are they saying" heading names whoever is actually quoted in the story.
+type Kind = "company" | "person" | "official" | "expert";
+const ORG = /\b(inc|corp|corporation|llc|ltd|co|company|labs?|technologies|systems|services|group|bank|ai|cloud|web|network|networks|foundation|university|studios?|motors|airlines|platforms?|software|media)\b/i;
+export function kindOf(who: string, from: string): Kind {
+  if (/\b(senator|sen|rep|representative|congress\w*|committee|house|senate|secretary|department|commission|regulators?|agency|ftc|doj|sec|court|judge|government|administration|white house|lawmakers|minister|parliament|european|eu)\b/i.test(who)) return "official";
+  if (/\b(analysts?|experts?|researchers?|professors?|investors?|economists?|scholars?|advocates?|watchdogs?|union|nonprofit|think tank)\b/i.test(who)) return "expert";
+  if (/\b(critics?|users?|customers?|public|people|employees|workers|artists|developers|voters|consumers|commentators)\b/i.test(who)) return "person";
+  if (/\b(ceo|cto|cfo|coo|founder|co-founder|chief|president|director|head|engineers?|spokesperson|spokesman|executive|vp|dr)\b/i.test(who)) return "person";
+  if (from !== "primary" && !ORG.test(who) && /^[A-Z][a-z'.-]+( [A-Z][a-z'.-]+){1,2}$/.test(who.trim())) return "person";
+  return "company";
+}
+export function sayingHeading(sides: { who: string; from: string }[]): string {
+  if (sides.length === 0) return "What are people saying?";
+  if (sides.length === 1) return `What does ${sides[0].who.replace(/^(the|a|an)\s+/i, "").trim()} say?`;
+  const kinds = new Set(sides.map((p) => kindOf(p.who, p.from)));
+  if (kinds.size === 1 && kinds.has("company") && sides.length >= 3) return "What does the industry say?";
+  const names: Record<Kind, string> = { company: "companies", person: "people", official: "officials", expert: "experts" };
+  const parts = (["company", "person", "official", "expert"] as Kind[]).filter((k) => kinds.has(k)).map((k) => names[k]);
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return `What are ${list} saying?`;
+}
+
 // `inline` = used inside a feed row that already shows the headline, summary and key points.
 export default function ContextCard({ card, url, inline = false, extra }: { card: Card; url: string; inline?: boolean; extra?: React.ReactNode }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -210,7 +232,7 @@ export default function ContextCard({ card, url, inline = false, extra }: { card
       )}
 
       <div className="sec">
-        <h5>What are people saying?</h5>
+        <h5>{sayingHeading(sides)}</h5>
         {sides.length === 0 && <p style={{ margin: 0, color: "var(--muted)" }}>This story reports one account. Nobody else is quoted in it.</p>}
         {sides.map((p, i) => (
           <div className="side" key={i}>
