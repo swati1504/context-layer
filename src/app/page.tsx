@@ -8,7 +8,6 @@ import Explainable from "@/components/Explainable";
 import StoryImage from "@/components/StoryImage";
 import { WhyThis } from "@/components/FeedBits";
 import { addHistory, openProfile, rankReason, readHistory, useProfile } from "@/lib/profile";
-import TryDemo from "@/components/TryDemo";
 import { FREE_LIMIT, atLimit, isStudy, log, markUsed, warmStory, useFavs, useFollows, followHit, usedCards } from "@/lib/store";
 
 type Item = { title: string; url: string; source: string; teaser: string; published: string; topics: string[]; also: { source: string; url: string }[]; card: Card | null };
@@ -260,7 +259,7 @@ export default function Home() {
     <main className="shell">
       <div className="herobox">
       <h1 className="hero">Understand the story, not just the headline.</h1>
-      <p className="lede keys marks"><span><mark>Jargon explained</mark></span><span><mark>Claims you can check</mark></span><span><mark>What it means for you</mark></span></p>
+      <ul className="pts" aria-label="What you get"><li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor" opacity="0.14"/><path d="M4.6 8.3l2.2 2.2 4.6-4.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>Jargon explained</li><li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor" opacity="0.14"/><path d="M4.6 8.3l2.2 2.2 4.6-4.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>Claims you can check</li><li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor" opacity="0.14"/><path d="M4.6 8.3l2.2 2.2 4.6-4.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>What it means for you</li></ul>
 
       <form onSubmit={(e) => { e.preventDefault(); submitPaste(); }}>
         <div className="paste">
@@ -283,7 +282,6 @@ export default function Home() {
         <span>Works with any public article.</span>
         {!study && <><span className="sep">|</span><span>{Math.min(used, FREE_LIMIT)} of {FREE_LIMIT} free links used this month. Feed stories are free. <Link href="/pricing">Plus is coming soon</Link></span></>}
       </div>
-      {!study && <TryDemo />}
       </div>
 
       {loadingPaste && <p className="skeleton" role="status">Reading the article and checking every quote. This takes about 15 seconds.</p>}

@@ -560,3 +560,9 @@ a.tag-from:hover { background: var(--accent); color: #fff; }
 .dterm:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 .tryplain { margin: 10px 0 0; padding: 10px 14px; background: var(--accent-bg); border: 1px solid var(--accent-line); border-radius: 10px; font-size: 15px; line-height: 1.5; }
 @media (max-width: 640px) { .herobox { padding: 0; } .herobox h1.hero { margin: 32px 0 12px; } .trytext { font-size: 16px; } }
+
+/* Feature points: one tidy row, no highlighter */
+.pts { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 0 0 26px; padding: 0; }
+.pts li { display: inline-flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 500; color: var(--text); }
+.pts svg { flex: none; color: var(--accent); }
+@media (max-width: 640px) { .pts { flex-direction: column; gap: 8px; } .pts li { font-size: 16.5px; } }
