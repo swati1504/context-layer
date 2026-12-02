@@ -50,7 +50,7 @@ export default function Welcome() {
             <h2>This week in tech, three stories that matter</h2>
             <p>One page, once a week: what changed, who it affects, and what to do about it. Built from the same checked sources.</p>
           </div>
-          <div className="w-demo"><p className="q">Who this affects</p><p>Anyone with cloud backups, and teams that store customer data there.</p></div>
+          <div className="w-demo"><p className="q">Who does this affect?</p><p>Anyone with cloud backups, and teams that store customer data there.</p></div>
         </article>
 
         <article className="w-item">

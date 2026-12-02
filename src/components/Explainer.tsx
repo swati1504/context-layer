@@ -12,6 +12,16 @@ type Qa = { q: string; state: "load" | "done" | "err"; answered?: boolean; parts
 const LIMIT = 3; // free plan; Plus is planned to allow 5 per story
 const BG = "General background · separate from the reporting.";
 
+// Headings that name a topic read better as the question the reader is asking.
+const Q: [RegExp, string][] = [
+  [/^who this affects\??$/i, "Who does this affect?"],
+  [/^what changed( recently)?\??$/i, "What changed recently?"],
+  [/^what you can do\??$/i, "What can you do?"],
+  [/^what is still unclear\??$/i, "What is still unclear?"],
+  [/^how it works\??$/i, "How does it work?"],
+];
+const asQuestion = (h: string) => Q.find(([re]) => re.test(h.trim()))?.[1] ?? h;
+
 function srcFor(card: Card, c: Claim) {
   const s = card.sources.find((x) => x.kind === c.from) ?? card.sources[card.sources.length - 1];
   return { name: s?.name ?? "", href: fragmentUrl(s?.url ?? "", c.quote) };
@@ -103,8 +113,8 @@ export default function Explainer({ url, card }: { url: string; card: Card }) {
     let dead = false;
     fetch("/api/explainer", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) })
       .then(async (r) => ({ ok: r.ok, j: await r.json() }))
-      .then(({ ok, j }) => { if (dead) return; if (ok) { setS({ st: "done", ex: j.explainer }); log("explainer_view", { url }); } else setS({ st: "err", msg: j.error === "limit" ? "The daily limit has been reached." : "The full explainer could not be built for this story." }); })
-      .catch(() => !dead && setS({ st: "err", msg: "The full explainer could not be built for this story." }));
+      .then(({ ok, j }) => { if (dead) return; if (ok) { setS({ st: "done", ex: j.explainer }); log("explainer_view", { url }); } else setS({ st: "err", msg: j.error === "limit" ? "The daily limit has been reached." : "The full picture could not be built for this story." }); })
+      .catch(() => !dead && setS({ st: "err", msg: "The full picture could not be built for this story." }));
     return () => { dead = true; };
   }, [url]);
 
@@ -118,12 +128,12 @@ export default function Explainer({ url, card }: { url: string; card: Card }) {
   return (
     <>
       <div className="sec">
-        <h5>The full explainer</h5>
-        {s.st === "load" && <p className="skeleton" role="status" style={{ marginTop: 0 }}>Writing the full explainer from the sources. This takes about 20 seconds the first time.</p>}
+        <h5>The full picture</h5>
+        {s.st === "load" && <p className="skeleton" role="status" style={{ marginTop: 0 }}>Writing the full picture from the sources. This takes about 20 seconds the first time.</p>}
         {s.st === "err" && <p className="fine">{s.msg}</p>}
         {s.ex?.sections.map((sec, i) => sec.claims.length === 0 ? null : (
           <section className="xsec" key={i}>
-            <h2>{sec.heading}</h2>
+            <h2>{asQuestion(sec.heading)}</h2>
             <Cited claims={sec.claims} card={card} start={secStarts[i]} />
             {sec.background && <p className="bg"><small>{BG}</small>{sec.background}</p>}
           </section>

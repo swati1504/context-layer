@@ -255,7 +255,7 @@ export default function Home() {
     <div className="layout">
     <main className="shell">
       <h1 className="hero">Understand the story, not just the headline.</h1>
-      <p className="lede">Tech news in plain words. Highlight anything that confuses you to get more context, and every claim links to where it came from.</p>
+      <p className="lede keys"><span>Plain words</span><span>Instant context</span><span>Every claim sourced</span></p>
 
       <form onSubmit={(e) => { e.preventDefault(); submitPaste(); }}>
         <div className="paste">
@@ -269,13 +269,13 @@ export default function Home() {
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="3" width="14" height="12" rx="2" /><circle cx="6.5" cy="7.5" r="1.3" /><path d="M2.5 13l4-3.5 3 2.5 2.5-2 3.5 3" /></svg>
             {shotBusy ? "Reading your screenshot…" : "Upload a screenshot"}
           </button>
-          <span className="fine">or drop or paste (⌘V) a screenshot anywhere on this page. Matched to the real article when we can find it.</span>
+          <span className="fine">or drop or paste a screenshot anywhere on this page. Matched to the real article when we can find it.</span>
           <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => onShot(e.target.files?.[0])} />
         </div>
       )}
       {drag && <div className="dropveil" role="status"><div>Drop your screenshot to explain it</div></div>}
       <div className="bar">
-        <span>Works with any public article. Outlets are labeled On our source list or Outside our source list.</span>
+        <span>Works with any public article.</span>
         {!study && <><span className="sep">|</span><span>{Math.min(used, FREE_LIMIT)} of {FREE_LIMIT} free links used this month. Feed stories are free. <Link href="/pricing">Plus is coming soon</Link></span></>}
       </div>
 

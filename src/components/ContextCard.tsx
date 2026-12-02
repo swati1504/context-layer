@@ -38,12 +38,12 @@ function ClaimLine({ c, card, section, url, terms }: { c: { text: string; quote:
   const href = fragmentUrl(src?.url ?? "", c.quote);
   return (
     <div className="claim">
-      <p>{terms ? <TermText text={c.text} jargon={card.jargon} url={url} /> : c.text}{c.from === "primary" && <span className="tag-from">{src?.name}</span>}</p>
-      {href && (
-        <a className="src" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Show where this comes from in ${src?.name}: ${c.text.slice(0, 60)}`} onClick={() => log("claim_opened", { url, section })}>
-          Show where this comes from
-        </a>
-      )}
+      <p>
+        {terms ? <TermText text={c.text} jargon={card.jargon} url={url} /> : c.text}
+        {href
+          ? <a className="tag-from" href={href} target="_blank" rel="noopener noreferrer" title={`Read this in ${src?.name}`} aria-label={`Source: ${src?.name}. ${c.text.slice(0, 60)}`} onClick={() => log("claim_opened", { url, section })}>{src?.name}</a>
+          : c.from === "primary" && <span className="tag-from">{src?.name}</span>}
+      </p>
     </div>
   );
 }
@@ -172,13 +172,13 @@ export default function ContextCard({ card, url, inline = false, extra }: { card
   return (
     <div className={inline ? "card" : "card full"}>
       {!card.approved && (
-        <p className="notice" role="note"><b>Outside our source list.</b> We still checked every quote against the page. We check whether the article supports the summary. This label only tells you whether the publisher is on our source list.</p>
+        <p className="notice" role="note">We checked every quote below against the article itself.</p>
       )}
       {!inline && (
         <div className="sec">
           <h1 className="story">{card.headline}</h1>
           <p className="orig">From {rep?.name}: {card.publisher_headline}</p>
-          <h5>The short version</h5>
+          <h5>The quick take</h5>
           <ClaimLine c={card.summary} card={card} section="short" url={url} terms />
           {card.key_points.map((c, i) => <ClaimLine key={i} c={c} card={card} section="short" url={url} />)}
         </div>
@@ -188,7 +188,7 @@ export default function ContextCard({ card, url, inline = false, extra }: { card
 
       {card.how_it_works.length > 0 && (
         <div className="sec">
-          <h5>How it works</h5>
+          <h5>How does it work?</h5>
           {card.how_it_works.map((c, i) => <ClaimLine key={i} c={c} card={card} section="how_it_works" url={url} />)}
           <Simpler url={url} subject="How it works" text={card.how_it_works.map((c) => c.text).join(" ")} quote={card.how_it_works.map((c) => c.quote).join(" ")} />
           {card.jargon.length > 0 && (
@@ -210,7 +210,7 @@ export default function ContextCard({ card, url, inline = false, extra }: { card
       )}
 
       <div className="sec">
-        <h5>What people are saying</h5>
+        <h5>What are people saying?</h5>
         {sides.length === 0 && <p style={{ margin: 0, color: "var(--muted)" }}>This story reports one account. Nobody else is quoted in it.</p>}
         {sides.map((p, i) => (
           <div className="side" key={i}>
@@ -225,7 +225,7 @@ export default function ContextCard({ card, url, inline = false, extra }: { card
           <span className="grow">
             Sources:{" "}
             {card.sources.map((s, i) => (
-              <span key={s.url}>{i > 0 && " · "}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>{s.kind === "primary" ? " (company announcement)" : ""}{!s.approved ? " (outside our source list)" : ""}</span>
+              <span key={s.url}>{i > 0 && " · "}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>{s.kind === "primary" ? " (company announcement)" : ""}</span>
             ))}
           </span>
           {url && <button className="quiet" aria-pressed={isFav} onClick={() => { const on = toggleFav({ url, title: card.headline, source: rep?.name ?? "", card }); log("favorite", { url, on }); }}>{isFav ? "Saved" : "Save"}</button>}
