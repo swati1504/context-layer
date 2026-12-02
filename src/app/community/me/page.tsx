@@ -18,7 +18,7 @@ export default function Me() {
     <main className="narrow" style={{ paddingTop: 36 }}>
       <p className="fine" style={{ margin: "0 0 16px" }}><Link href="/community">← Community</Link></p>
       <h1 className="page-title">{handle || "Your profile"}</h1>
-      <p className="lede" style={{ marginTop: 0 }}>This name was picked for you and is saved in this browser. There is no account, so clearing your browser data starts you fresh.</p>
+      <p className="lede" style={{ marginTop: 0 }}>This name was picked for you and is saved in this browser. Without an account, clearing your browser data starts you fresh.</p>
       {canRename() ? (
         editing ? (
           <form className="crow" onSubmit={(e) => { e.preventDefault(); if (!rename(val)) setErr("Use 2 to 24 letters or numbers."); else { setEditing(false); setErr(""); } }}>

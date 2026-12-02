@@ -82,7 +82,7 @@ function ProfileModal({ onClose, opener }: { onClose: () => void; opener: HTMLEl
           <button type="button" className="btn sec-btn" onClick={() => { log("prompt_dismissed"); close(); }}>Not now</button>
           <button className="btn" disabled={!ok}>Save my picks</button>
         </div>
-        <p className="privacy">No account needed. Your picks stay in this browser.</p>
+        <p className="privacy">No account needed. Your picks stay in this browser unless you sign in to sync them.</p>
       </form>
     </div>
   );

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import TagFollow from "@/components/TagFollow";
-import SyncBox from "@/components/SyncBox";
+import AccountBox from "@/components/AccountBox";
 import StoryImage from "@/components/StoryImage";
 import { copyShare, readSince, removeFav, restoreFav, useFavs, type Fav } from "@/lib/store";
 
@@ -53,7 +53,7 @@ export default function Saved() {
           </article>
         ))}
       </div>
-      <SyncBox />
+      <AccountBox />
       {(undo || msg) && (
         <div className="toast" role="status">
           {msg || "Removed from Saved."}

@@ -1,12 +1,9 @@
 "use client";
 import { lsGet, lsSet, log } from "./store";
+import { getSession, sb } from "./auth";
 import type { SyncState } from "./syncMerge";
 
-// Sync code: a private code that links this browser's saved stories and follows with other devices.
-const KEY = "cl_sync";
-export const getSyncCode = () => lsGet<string>(KEY, "");
-export const unlink = () => { try { localStorage.removeItem(KEY); } catch {} window.dispatchEvent(new Event("cl-sync")); };
-
+// Signed-in accounts keep saved stories, follows and read times in step across devices. Whoever acted last wins per item.
 const local = (): SyncState => ({
   favs: lsGet("cl_favs", []), favsDel: lsGet("cl_favs_del", {}),
   follows: lsGet("cl_follows", []), followsOn: lsGet("cl_follows_on", {}), followsDel: lsGet("cl_follows_del", {}),
@@ -21,42 +18,25 @@ function apply(s: SyncState) {
 }
 
 export async function syncNow(): Promise<boolean> {
-  const code = getSyncCode();
-  if (!code) return false;
+  const sess = await getSession();
+  if (!sess) return false;
   try {
-    const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, state: local() }) });
+    const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + sess.access_token }, body: JSON.stringify({ state: local() }) });
     if (!r.ok) return false;
     apply((await r.json()).state);
+    window.dispatchEvent(new Event("cl-synced"));
     return true;
   } catch { return false; }
 }
-export async function createSync(): Promise<string | null> {
-  try {
-    const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ state: local() }) });
-    if (!r.ok) return null;
-    const j = await r.json();
-    lsSet(KEY, j.code); window.dispatchEvent(new Event("cl-sync")); log("sync_create");
-    return j.code;
-  } catch { return null; }
-}
-export async function joinSync(code: string): Promise<"ok" | "not_found" | "bad_code" | "error"> {
-  try {
-    const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, join: true, state: local() }) });
-    const j = await r.json().catch(() => ({}));
-    if (r.status === 404) return "not_found";
-    if (r.status === 400) return "bad_code";
-    if (!r.ok) return "error";
-    lsSet(KEY, j.code); apply(j.state); window.dispatchEvent(new Event("cl-sync")); log("sync_link");
-    return "ok";
-  } catch { return "error"; }
-}
 
-// Keep synced devices current: once on load, and a moment after any change.
+// Keep a signed-in browser current: when it signs in or loads, and a moment after any change.
 let timer: ReturnType<typeof setTimeout> | undefined;
 export function startAutoSync() {
-  if (!getSyncCode()) return () => {};
+  const client = sb();
+  if (!client) return () => {};
   syncNow();
+  const { data } = client.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN") { log("sign_in"); setTimeout(syncNow, 0); } });
   const later = () => { if (applying) return; clearTimeout(timer); timer = setTimeout(syncNow, 2500); };
   window.addEventListener("cl-favs", later); window.addEventListener("cl-follows", later);
-  return () => { window.removeEventListener("cl-favs", later); window.removeEventListener("cl-follows", later); clearTimeout(timer); };
+  return () => { data.subscription.unsubscribe(); window.removeEventListener("cl-favs", later); window.removeEventListener("cl-follows", later); clearTimeout(timer); };
 }
