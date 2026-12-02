@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import { log, storyLink } from "@/lib/store";
 
-export function ShareIcon({ url, title, label = "Copy link to share" }: { url: string; title: string; label?: string }) {
+export function ShareIcon({ url, title, label = "Copy link to share", getLink }: { url: string; title: string; label?: string; getLink?: () => string }) {
   const [done, setDone] = useState(false);
   const [failed, setFailed] = useState(false);
   async function go() {
-    const link = storyLink(url);
+    const link = getLink ? getLink() : storyLink(url);
     let ok = false;
     try { await navigator.clipboard.writeText(link); ok = true; } catch {
       try { const t = document.createElement("textarea"); t.value = link; t.readOnly = true; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.focus(); t.select(); t.setSelectionRange(0, link.length); ok = document.execCommand("copy"); t.remove(); } catch {}
