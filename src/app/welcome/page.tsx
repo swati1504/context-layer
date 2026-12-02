@@ -61,7 +61,7 @@ export default function Welcome() {
       <section className="w-end">
         <h2>Start with today’s stories</h2>
         <p>Paste any news link to get the same treatment.</p>
-        <Enter className="btn big inv">Open today’s feed</Enter>
+        <Enter className="btn big">Open today’s feed</Enter>
       </section>
     </main>
   );

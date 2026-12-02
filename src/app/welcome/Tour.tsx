@@ -178,9 +178,6 @@ export function HeroCard() {
         {src && <p className="passage">“<mark>Customers who do not opt out by March 3 will have their backups scanned and used to train the company's models.</mark>”</p>}
         {!term && !src && <p className="st-hint">Go on, tap the underline and the 1.</p>}
       </div>
-      <a className="stk s1" href="#tour">Jargon, explained</a>
-      <a className="stk s2" href="#tour">Claims you can check</a>
-      <a className="stk s3" href="#tour">Ask anything</a>
     </div>
   );
 }
