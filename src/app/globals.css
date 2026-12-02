@@ -521,3 +521,28 @@ a.tag-from:hover { background: var(--accent); color: #fff; }
 .or { display: flex; align-items: center; gap: 12px; color: var(--faint); font-size: 13px; margin: 16px 0 !important; }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .acct .paste { margin: 0; }
+
+/* Home hero */
+.herobox { position: relative; margin: 28px 0 10px; padding: 12px 34px 32px; border: 1px solid var(--line); border-radius: 28px; background: radial-gradient(120% 90% at 100% 0%, var(--accent-bg) 0%, transparent 55%), radial-gradient(90% 70% at 0% 100%, var(--mark-soft) 0%, transparent 60%), var(--panel); box-shadow: 0 1px 2px rgba(31, 27, 22, 0.04), 0 18px 48px rgba(31, 27, 22, 0.07); overflow: hidden; }
+.herobox h1.hero { margin: 36px 0 22px; }
+.keycards { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 24px; padding: 0; max-width: 640px; }
+.keycards li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; line-height: 1.25; color: var(--text); background: color-mix(in srgb, var(--panel) 80%, transparent); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; backdrop-filter: blur(4px); }
+.keycards .ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent-bg); color: var(--accent); }
+.herobox .paste { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 6px; box-shadow: 0 6px 20px rgba(31, 27, 22, 0.08); transition: border-color .15s, box-shadow .15s; }
+.herobox .paste:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-bg), 0 6px 20px rgba(31, 27, 22, 0.08); }
+.herobox .paste input { border: 0; background: transparent; outline: none; font-size: 17px; padding: 12px 14px; }
+.herobox .paste .btn { border-radius: 11px; min-height: 48px; padding: 0 24px; font-size: 16px; font-weight: 600; }
+.herobox .shotrow { margin-top: 14px; }
+.herobox .shotbtn { border-style: dashed; border-color: var(--accent-line); background: color-mix(in srgb, var(--panel) 70%, transparent); color: var(--accent); font-weight: 600; transition: background .15s, border-color .15s; }
+.herobox .shotbtn:hover { background: var(--accent-bg); border-color: var(--accent); }
+.herobox .bar { margin-top: 16px; }
+.feed-head h2 { font-family: var(--font-serif), Georgia, serif; font-weight: 500; font-size: 28px; }
+.seg { border-radius: 999px; padding: 3px; background: var(--panel); }
+.seg button { border-radius: 999px; padding: 6px 14px; transition: background .15s, color .15s; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--ink-fg); }
+@media (max-width: 640px) {
+  .herobox { padding: 4px 18px 22px; border-radius: 22px; }
+  .herobox h1.hero { margin: 26px 0 16px; }
+  .keycards { grid-template-columns: 1fr; gap: 8px; }
+  .keycards li { font-size: 14px; }
+}

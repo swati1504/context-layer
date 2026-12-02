@@ -257,8 +257,13 @@ export default function Home() {
   return (
     <div className="layout">
     <main className="shell">
+      <div className="herobox">
       <h1 className="hero">Understand the story, not just the headline.</h1>
-      <p className="lede keys"><span>Jargon explained</span><span>Claims you can check</span><span>What it means for you</span></p>
+      <ul className="keycards" aria-label="What you get">
+        <li><span className="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M9 8h6M9 12h4"/></svg></span>Jargon explained</li>
+        <li><span className="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6l8-3z"/><path d="M8.5 12.2l2.5 2.5 4.5-5"/></svg></span>Claims you can check</li>
+        <li><span className="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/></svg></span>What it means for you</li>
+      </ul>
 
       <form onSubmit={(e) => { e.preventDefault(); submitPaste(); }}>
         <div className="paste">
@@ -280,6 +285,7 @@ export default function Home() {
       <div className="bar">
         <span>Works with any public article.</span>
         {!study && <><span className="sep">|</span><span>{Math.min(used, FREE_LIMIT)} of {FREE_LIMIT} free links used this month. Feed stories are free. <Link href="/pricing">Plus is coming soon</Link></span></>}
+      </div>
       </div>
 
       {loadingPaste && <p className="skeleton" role="status">Reading the article and checking every quote. This takes about 15 seconds.</p>}
