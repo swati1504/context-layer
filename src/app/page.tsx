@@ -255,7 +255,7 @@ export default function Home() {
     <div className="layout">
     <main className="shell">
       <h1 className="hero">Understand the story, not just the headline.</h1>
-      <p className="lede keys"><span>Plain words</span><span>Instant context</span><span>Every claim sourced</span></p>
+      <p className="lede keys"><span>Jargon explained</span><span>Claims you can check</span><span>What it means for you</span></p>
 
       <form onSubmit={(e) => { e.preventDefault(); submitPaste(); }}>
         <div className="paste">

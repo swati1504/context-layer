@@ -435,6 +435,6 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 /* one-line keyword tagline, and source chips that link to the passage */
 .lede.keys { display: flex; flex-wrap: wrap; gap: 4px 0; max-width: none; }
 .lede.keys span + span::before { content: ""; display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: 0.45; margin: 0 12px; vertical-align: 4px; }
-@media (max-width: 480px) { .lede.keys { font-size: 14px; } .lede.keys span + span::before { margin: 0 8px; } }
+@media (max-width: 480px) { .lede.keys { font-size: 13px; } .lede.keys span + span::before { margin: 0 8px; } }
 a.tag-from { text-decoration: none; }
 a.tag-from:hover { background: var(--accent); color: #fff; }
