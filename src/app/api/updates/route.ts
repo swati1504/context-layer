@@ -23,12 +23,15 @@ export async function PUT(req: Request) {
   const b = await req.json().catch(() => ({}));
   const items: { url: string; since: number }[] = (Array.isArray(b.items) ? b.items : []).slice(0, 40).map((x: { url?: string; since?: number }) => ({ url: String(x.url ?? ""), since: Number(x.since) || 0 })).filter((x: { url: string }) => x.url);
   const out: Record<string, number> = {};
+  const latest: Record<string, { kind: string; text: string; at: number }> = {};
   const stale: string[] = [];
   await Promise.all(items.map(async (it) => {
     const u = await lookupUpdates(it.url);
-    out[it.url] = since(u, it.since).count;
+    const s = since(u, it.since);
+    out[it.url] = s.count;
+    if (s.entries[0]) latest[it.url] = { kind: s.entries[0].items[0].kind, text: s.entries[0].items[0].text, at: s.entries[0].at };
     if (isStale(u) && u) stale.push(it.url);
   }));
   if (stale.length) after(async () => { for (const u of stale.slice(0, 3)) { try { await checkUpdates(u); } catch {} } });
-  return NextResponse.json({ counts: out });
+  return NextResponse.json({ counts: out, latest });
 }

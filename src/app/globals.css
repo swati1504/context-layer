@@ -466,3 +466,4 @@ a.tag-from:hover { background: var(--accent); color: #fff; }
 .followrow .chip[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent-line); color: var(--accent); font-weight: 600; }
 .code { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.04em; user-select: all; }
 .syncbox h5 { font-size: 20px; }
+.whatsnew b { color: var(--accent); }
