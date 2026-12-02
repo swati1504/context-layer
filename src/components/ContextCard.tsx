@@ -209,7 +209,6 @@ export default function ContextCard({ card, url, inline = false, extra }: { card
   const favs = useFavs();
   const isFav = !!url && favs.some((f) => f.url === url);
   const sides = [...card.perspectives].sort((a, b) => (a.from === "primary" ? 0 : 1) - (b.from === "primary" ? 0 : 1));
-  const passages = 1 + card.key_points.length + card.how_it_works.length + card.perspectives.length;
   const rep = card.sources.find((s) => s.kind === "reporting");
   const px = usePerspectives(url, !url.startsWith("local:"));
   const groups = px?.groups ?? [];
@@ -299,7 +298,7 @@ export default function ContextCard({ card, url, inline = false, extra }: { card
           {url && <button className="quiet" onClick={async () => { setCopied((await copyShare(url)) ? "Link copied" : "Could not copy"); setTimeout(() => setCopied(""), 2200); }}>{copied || "Share"}</button>}
         </div>
         <div className="row2">
-          <span className="grow">{passages} source passages attached.</span>
+          <span className="grow" />
           {!reporting && <button className="linkbtn dim" onClick={() => setReporting(true)}>Report a problem</button>}
         </div>
         {reporting && <Report card={card} url={url} onDone={() => setReporting(false)} />}
