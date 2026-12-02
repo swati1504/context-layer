@@ -56,7 +56,7 @@ export default function Tour() {
         <div className="tour-copy">
           <h3>{t.title}</h3>
           <p>{t.text}</p>
-          <p className="tour-note">Everything on the right is clickable. The story is made up.</p>
+          <p className="tour-note">Everything in the example is clickable. The story is made up.</p>
         </div>
         <div className="tour-stage" key={tab}>
           {tab === "explain" && <Explain />}

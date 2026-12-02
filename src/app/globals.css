@@ -725,7 +725,7 @@ a.w-card:hover .w-ic { background: var(--ink); color: var(--ink-fg); }
 .w-tx span { font-size: 15px; line-height: 1.5; color: var(--muted); }
 .w-go { position: absolute; top: 22px; right: 22px; font-size: 13px; font-weight: 600; color: var(--accent); opacity: 0; transform: translateX(-4px); transition: opacity .15s ease, transform .15s ease; }
 a.w-card:hover .w-go, a.w-card:focus-visible .w-go { opacity: 1; transform: none; }
-@media (max-width: 760px) { .w-grid { grid-template-columns: 1fr; } .w-go { opacity: 1; transform: none; } }
+@media (max-width: 760px) { .w-grid { grid-template-columns: 1fr; } .w-go { display: none; } .w-tx { padding-right: 0; } }
 /* hero paste + real story + mid cta */
 .pastehero { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; max-width: 520px; }
 .pastehero input { flex: 1 1 240px; min-height: 48px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); padding: 0 16px; font: inherit; font-size: 16px; box-shadow: var(--shadow); }
