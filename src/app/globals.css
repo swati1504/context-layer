@@ -566,3 +566,25 @@ a.tag-from:hover { background: var(--accent); color: #fff; }
 .pts li { display: inline-flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 500; color: var(--text); }
 .pts svg { flex: none; color: var(--accent); }
 @media (max-width: 640px) { .pts { flex-direction: column; gap: 8px; } .pts li { font-size: 16.5px; } }
+
+/* Sidebar: This week + Trending */
+.weekcard { flex-direction: row !important; align-items: center; gap: 14px !important; background: var(--ink) !important; color: var(--ink-fg) !important; border: 0 !important; padding: 16px 18px !important; box-shadow: 0 10px 26px rgba(31, 27, 22, 0.16); transition: transform .18s ease, box-shadow .18s ease; }
+.weekcard:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(31, 27, 22, 0.22); }
+.weekcard .wk-ic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--mark); color: #1f1b16; opacity: 1; }
+.weekcard .wk-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; opacity: 1; }
+.weekcard .wk-tx strong { font-size: 16.5px; }
+.weekcard .wk-tx span { font-size: 13.5px; opacity: 0.78; }
+.weekcard .wk-go { margin-left: auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); opacity: 1; transition: transform .18s; }
+.weekcard:hover .wk-go { transform: translateX(3px); }
+.trend h2 { display: flex; align-items: center; gap: 8px; font-family: var(--font-serif), Georgia, serif; font-weight: 500; font-size: 24px; }
+.trend h2 svg { color: #e0661c; flex: none; }
+.trend ol { margin-top: 12px; }
+.trend li { position: relative; flex-direction: row; align-items: flex-start; gap: 14px; padding: 13px 8px 13px 0; border-top: 1px solid var(--line); transition: background .15s, padding .15s; }
+.trend li:hover { background: var(--panel-2); padding-left: 8px; border-radius: 10px; }
+.trend li .rk { flex: none; width: 26px; text-align: right; font-family: var(--font-serif), Georgia, serif; font-size: 26px; line-height: 1; font-weight: 500; color: var(--faint); opacity: 0.7; padding-top: 1px; }
+.trend li.top .rk { color: var(--accent); opacity: 1; }
+.trend li:nth-child(1) .rk { color: #d49a00; }
+.trend li a { text-decoration: none !important; flex: 1; min-width: 0; }
+.trend li a small { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; color: var(--faint); }
+.trend li:hover a { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .weekcard, .weekcard .wk-go, .trend li { transition: none; } .weekcard:hover { transform: none; } }
