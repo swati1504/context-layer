@@ -646,7 +646,7 @@ a.tag-from:hover { background: var(--accent); color: #fff; }
 .stk:hover { transform: rotate(0) scale(1.05); }
 .stk.s1 { top: 0; left: -8px; background: var(--ty); transform: rotate(-6deg); animation-delay: .3s; }
 .stk.s2 { bottom: 6px; right: -6px; background: var(--tg); transform: rotate(4deg); animation-delay: .5s; }
-.stk.s3 { bottom: 70px; left: -18px; background: var(--tl); transform: rotate(-3deg); animation-delay: .7s; }
+.stk.s3 { top: 40px; right: -14px; background: var(--tl); transform: rotate(3deg); animation-delay: .7s; }
 @keyframes pop { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .stk { animation: none; } }
 .w-how { margin-top: 72px; }
