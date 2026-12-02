@@ -15,7 +15,7 @@ export type Point = { text: string; quote: string; source: { name: string; url: 
 export type Group = { label: string; points: Point[] };
 export type Perspectives = { rev: 1; kind: "single" | "sides"; groups: Group[]; outlets: string[]; dbg?: Record<string, unknown> };
 
-const key = (url: string) => "p4:" + url;
+const key = (url: string) => "p5:" + url;
 const mem = new Map<string, Perspectives>();
 const inflight = new Map<string, Promise<Perspectives | null>>();
 const isP = (c: unknown): c is Perspectives => (c as { rev?: number } | null)?.rev === 1 && Array.isArray((c as Perspectives).groups);
@@ -108,7 +108,7 @@ const schema = {
 const SYSTEM = `You compare how different sources cover the SAME tech news event, for a reader with no tech background. You get numbered sources: SOURCE 0 is the main article; the others are other coverage that may or may not be about the same event.
 Rules:
 - same_event: one boolean per source, in order. true only if that source reports the very same event (not just the same company or topic). Ignore sources that are false.
-- groups: 2-4 groups, one per DIFFERENT viewpoint or party, each with a short label of at most 4 words naming who holds it or what they argue, for example "Supporters", "Critics", "Rivals", "Senate Republicans", "The company", "Analysts", "Regulators". A group is a stance or a party, NOT a topic or theme. Two groups must disagree, differ in what they emphasize, or come from different parties. If the sources only repeat the same facts and nobody argues a different view, return an empty groups list. Never invent a viewpoint or balance for its own sake, and never split one shared fact into two groups.
+- groups: 2-4 groups, one per DIFFERENT viewpoint or party, each with a short label of at most 4 words naming who holds it or what they argue, for example "Supporters", "Critics", "Rivals", "Senate Republicans", "The company", "Analysts", "Regulators". A group is a stance or a party, NOT a topic or theme. Two groups must disagree, differ in what they emphasize, or come from different parties. What a company or official claims about itself is one group; what a source reports as limits, caveats, doubts, trade-offs, missing details, rival claims, independent test results or criticism is a different group, even if the same article contains both. If the sources only repeat the same facts and nobody argues a different view, return an empty groups list. Never invent a viewpoint or balance for its own sake, and never split one shared fact into two groups.
 - Each group has 1-3 points. A point is ONE plain sentence that says who holds the view ("Critics say...", "Anthropic says...", "Analysts at Gartner say..."), plus "quote": an EXACT, verbatim passage (20-200 characters) copied from the source it comes from, and "source": that source's number.
 - A point must be fully supported by its quote, including who said it, timing, scope and certainty. Attribute opinions to the people or groups who hold them; never state an opinion as fact. Use only the provided texts.
 - Prefer points from different sources so the reader sees real variety.`;
