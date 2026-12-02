@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Enter from "./Enter";
+import Tour from "./Tour";
 
 export const metadata: Metadata = {
   title: "Context Layer: understand the story, not just the headline",
@@ -14,58 +15,41 @@ export default function Welcome() {
         <h1 className="hero">Tech news you can actually follow.</h1>
         <p className="lede">Context Layer explains each story in plain words, shows the exact passage behind every claim, and says so when the sources don’t answer your question.</p>
         <div className="w-cta"><Enter className="btn big">Open today’s feed</Enter><Link className="btn sec-btn big" href="/week">See this week in tech</Link></div>
+        <p className="fine w-fine">Free. No account needed.</p>
       </section>
 
-      <section className="w-list" aria-label="What makes it different">
-        <article className="w-item">
-          <div>
-            <h2>Every claim links to where it came from</h2>
-            <p>Each sentence in a summary comes with the original passage. One click opens the article, scrolled to those words. If we can’t find the passage, the claim doesn’t appear.</p>
-          </div>
-          <div className="w-demo">
-            <p>Customers who do not opt out by March 3 will have their backups used to train the company’s models <span className="cite">1</span></p>
-            <p className="q" style={{ marginTop: 14 }}>From the article</p>
-            <p className="passage">“<mark>Customers who do not opt out by March 3 will have their backups scanned and used to train the company's models.</mark>”</p>
-          </div>
-        </article>
-
-        <article className="w-item">
-          <div>
-            <h2>Highlight anything that confuses you</h2>
-            <p>Select a word or sentence and get a plain-language explanation, grounded in the story you are reading. No jargon lookup in another tab.</p>
-          </div>
-          <div className="w-demo"><p>The company will use <span className="term">federated learning</span> to train on customer data.</p><p className="termdef"><b>federated learning:</b> training a model on many devices without collecting their raw data in one place.</p></div>
-        </article>
-
-        <article className="w-item">
-          <div>
-            <h2>An assistant that admits what it can’t answer</h2>
-            <p>Ask a follow-up and every answer cites the article. When the story doesn’t cover it, the assistant says that instead of guessing.</p>
-          </div>
-          <div className="w-demo"><p className="q">Can I opt out?</p><p>Yes, by March 3 in your account settings <span className="cite">1</span></p><p className="q">What is the Work tab?</p><p className="muted">The story doesn’t say, so we can’t answer that.</p></div>
-        </article>
-
-        <article className="w-item">
-          <div>
-            <h2>This week in tech, three stories that matter</h2>
-            <p>One page, once a week: what changed, who it affects, and what to do about it. Built from the same checked sources.</p>
-          </div>
-          <div className="w-demo"><p className="q">Who does this affect?</p><p>Anyone with cloud backups, and teams that store customer data there.</p></div>
-        </article>
-
-        <article className="w-item">
-          <div>
-            <h2>A feed that tells you why</h2>
-            <p>Pick your interests and stories are ranked for you. Every story says why it’s there, such as “Because you picked AI” or “Covered by 3 outlets”. The rules are simple and visible.</p>
-          </div>
-          <div className="w-demo"><span className="reason">Because you picked AI</span><p className="muted" style={{ marginTop: 12 }}>Ranked by your interests, what you read or saved, how many outlets cover it, and how new it is.</p></div>
-        </article>
+      <section className="w-problem" aria-label="The problem">
+        <h2>Tech news assumes you already know the story.</h2>
+        <div className="w-pairs">
+          <div className="w-pair"><p className="w-bad">“Federated learning”, “inference”, “Series C”. Nobody explains them.</p><p className="w-good">Jargon is underlined and explained in plain words, right where you are.</p></div>
+          <div className="w-pair"><p className="w-bad">Big claims, and no way to tell where they came from.</p><p className="w-good">Every claim links to the exact passage in the article.</p></div>
+          <div className="w-pair"><p className="w-bad">One outlet, one angle, and you can’t tell what’s missing.</p><p className="w-good">See where people stand, with each side linked to its coverage.</p></div>
+          <div className="w-pair"><p className="w-bad">A story you read last week has moved on, and you missed it.</p><p className="w-good">Come back and see what changed since you last read it.</p></div>
+        </div>
       </section>
-      <p className="fine" style={{ marginTop: 16 }}>Examples above are illustrative, not from a real story.</p>
+
+      <section className="w-tour" aria-label="What you get">
+        <h2>Try it right here</h2>
+        <Tour />
+      </section>
+
+      <section className="w-all" aria-label="Everything included">
+        <h2>Everything in one place</h2>
+        <ul className="w-grid">
+          <li><b>Paste any link or screenshot</b><span>Get the same treatment for any news story, not just ours.</span></li>
+          <li><b>A feed that tells you why</b><span>“For you” follows your interests and what you follow. “Latest” shows everything. Every story says why it’s there.</span></li>
+          <li><b>This week in tech</b><span>Three stories that matter: what changed, who it affects and what to do about it.</span></li>
+          <li><b>Your Digest</b><span>The latest on the companies and topics you follow, in one page.</span></li>
+          <li><b>Saved stories that keep up</b><span>Saving a story also tracks it, so you see what changed when you return.</span></li>
+          <li><b>All your devices</b><span>Sign in with Google or an email link and your saved stories follow you.</span></li>
+          <li><b>Community discussions</b><span>Talk about a story with other readers, under a name you choose.</span></li>
+          <li><b>Private by default</b><span>No account needed. Your picks stay in your browser unless you sign in to sync them.</span></li>
+        </ul>
+      </section>
 
       <section className="w-end">
         <h2>Start with today’s stories</h2>
-        <p>No account needed. Paste any news link to get the same treatment.</p>
+        <p>Paste any news link to get the same treatment.</p>
         <Enter className="btn big">Open today’s feed</Enter>
       </section>
     </main>
