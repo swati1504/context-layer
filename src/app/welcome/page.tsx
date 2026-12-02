@@ -37,7 +37,7 @@ export default function Welcome() {
       </section>
 
       <section className="w-problem" aria-label="The problem">
-        <Reveal text="Most tech news is written for people who already know the story. It uses words nobody explains, makes claims without showing where they came from, and gives you one outlet’s angle as if it were the whole picture. A week later the story has moved on, and nobody tells you. Context Layer is the version for everyone else. It explains the story, shows its sources, and keeps you up to date." />
+        <Reveal text="Most tech news assumes you already know the story. Context Layer explains it, shows where every claim comes from, and tells you when it changes." />
       </section>
 
       <section className="w-tour" aria-label="What you get">
