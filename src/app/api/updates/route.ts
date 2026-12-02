@@ -1,0 +1,34 @@
+import { NextResponse, after } from "next/server";
+import { checkUpdates, isStale, lookupUpdates, since } from "@/lib/updates";
+
+export const maxDuration = 60;
+
+// POST {url, since}: the changes after `since`, checking the story first when it has not been checked for a few hours.
+export async function POST(req: Request) {
+  const b = await req.json().catch(() => ({}));
+  const url = String(b.url ?? "").trim();
+  const at = Number(b.since) || 0;
+  if (!url) return NextResponse.json({ count: 0, entries: [] });
+  try {
+    const u = (await checkUpdates(url)) ?? (await lookupUpdates(url));
+    return NextResponse.json(since(u, at));
+  } catch (e) {
+    console.error("updates failed:", e instanceof Error ? e.message : e);
+    return NextResponse.json({ count: 0, entries: [] });
+  }
+}
+
+// PUT {items:[{url, since}]}: counts for a list (feed, Saved). Reads what is stored; stale stories are re-checked in the background.
+export async function PUT(req: Request) {
+  const b = await req.json().catch(() => ({}));
+  const items: { url: string; since: number }[] = (Array.isArray(b.items) ? b.items : []).slice(0, 40).map((x: { url?: string; since?: number }) => ({ url: String(x.url ?? ""), since: Number(x.since) || 0 })).filter((x: { url: string }) => x.url);
+  const out: Record<string, number> = {};
+  const stale: string[] = [];
+  await Promise.all(items.map(async (it) => {
+    const u = await lookupUpdates(it.url);
+    out[it.url] = since(u, it.since).count;
+    if (isStale(u) && u) stale.push(it.url);
+  }));
+  if (stale.length) after(async () => { for (const u of stale.slice(0, 3)) { try { await checkUpdates(u); } catch {} } });
+  return NextResponse.json({ counts: out });
+}

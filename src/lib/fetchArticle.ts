@@ -104,10 +104,10 @@ function findPrimaryLink(contentHtml: string, base: string): string | null {
 
 // Card, full picture and perspectives all read the same page, so keep it for a few minutes instead of fetching it each time.
 const recent = new Map<string, { at: number; p: Promise<Article> }>();
-export function fetchArticle(url: string, opts: { withPrimary?: boolean } = {}): Promise<Article> {
+export function fetchArticle(url: string, opts: { withPrimary?: boolean; fresh?: boolean } = {}): Promise<Article> {
   const k = url + "|" + (opts.withPrimary === false ? "0" : "1");
   const hit = recent.get(k);
-  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.p;
+  if (hit && !opts.fresh && Date.now() - hit.at < 10 * 60_000) return hit.p;
   const p = fetchArticleFresh(url, opts);
   recent.set(k, { at: Date.now(), p });
   p.catch(() => recent.delete(k));

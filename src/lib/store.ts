@@ -47,6 +47,12 @@ export function useFavs() {
   return f;
 }
 
+// ---- when you last read each story (powers "what changed since you last read") ----
+const reads = () => get<Record<string, number>>("cl_read", {});
+export const getReadAt = (url: string) => reads()[url] ?? 0;
+export function markRead(url: string) { const r = reads(); r[url] = Date.now(); const keys = Object.keys(r); if (keys.length > 300) for (const k of keys.sort((a, b) => r[a] - r[b]).slice(0, keys.length - 300)) delete r[k]; set("cl_read", r); }
+export const readSince = (f: { url: string; savedAt: number }) => getReadAt(f.url) || f.savedAt;
+
 // ---- free plan usage: 5 pasted links a month (feed stories and shared stories are never counted) ----
 export const FREE_LIMIT = 5;
 const mk = () => "cl_used_" + new Date().toISOString().slice(0, 7);

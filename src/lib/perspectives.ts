@@ -46,10 +46,10 @@ function looselyRelated(a: Set<string>, b: Set<string>) {
   for (const w of a) if (b.has(w)) n++;
   return n >= 2 && n / Math.min(a.size, b.size) >= 0.3;
 }
-const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+export const hostOf = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 const strip = (s: string) => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/\s+/g, " ").trim();
 const NAMES: Record<string, string> = { "bloomberg.com": "Bloomberg", "news.bloomberglaw.com": "Bloomberg Law", "nytimes.com": "The New York Times", "wsj.com": "The Wall Street Journal", "washingtonpost.com": "The Washington Post", "ft.com": "Financial Times", "theguardian.com": "The Guardian", "bbc.com": "BBC", "bbc.co.uk": "BBC", "axios.com": "Axios", "politico.com": "Politico", "theinformation.com": "The Information", "engadget.com": "Engadget", "zdnet.com": "ZDNet", "venturebeat.com": "VentureBeat", "forbes.com": "Forbes", "businessinsider.com": "Business Insider", "9to5mac.com": "9to5Mac", "9to5google.com": "9to5Google", "cnet.com": "CNET", "theregister.com": "The Register", "semafor.com": "Semafor", "fortune.com": "Fortune", "nbcnews.com": "NBC News", "cbsnews.com": "CBS News", "abcnews.go.com": "ABC News", "npr.org": "NPR", "time.com": "TIME", "gizmodo.com": "Gizmodo", "mashable.com": "Mashable", "techradar.com": "TechRadar", "pcmag.com": "PCMag", "tomsguide.com": "Tom's Guide", "thenextweb.com": "The Next Web", "siliconangle.com": "SiliconANGLE", "geekwire.com": "GeekWire" };
-const niceName = (name: string, url: string) => {
+export const niceName = (name: string, url: string) => {
   const h = hostOf(url);
   if (NAMES[h]) return NAMES[h];
   if (name !== h && !name.includes(".")) return name; // already a proper outlet name
@@ -58,39 +58,40 @@ const niceName = (name: string, url: string) => {
 };
 const noOutlet = (h: string) => h.replace(/\s+[-–—|]\s+[^-–—|]{2,40}$/, "").trim();
 
-async function otherCoverage(url: string, titles: string[]): Promise<string[]> {
+export type Candidate = { url: string; pub: number };
+export async function coverageCandidates(url: string, titles: string[], reaction = true): Promise<Candidate[]> {
   const mine = hostOf(url);
   const ref = titles.map(words);
-  const cands: { url: string; approved: boolean; score: number }[] = [];
+  const cands: { url: string; approved: boolean; score: number; pub: number }[] = [];
   const seenUrl = new Set<string>();
-  const add = (u: string, title: string, loose: boolean) => {
+  const add = (u: string, title: string, loose: boolean, pub = 0) => {
     if (!/^https?:\/\//.test(u) || hostOf(u) === mine || u === url || seenUrl.has(u)) return;
     const w = words(title);
     if (!ref.some((r) => (loose ? looselyRelated(r, w) : related(r, w)))) return;
     seenUrl.add(u);
-    cands.push({ url: u, approved: !!lookupSource(u), score: Math.max(...ref.map((r) => [...r].filter((x) => w.has(x)).length)) });
+    cands.push({ url: u, pub, approved: !!lookupSource(u), score: Math.max(...ref.map((r) => [...r].filter((x) => w.has(x)).length)) });
   };
-  try { for (const it of await getFeed()) add(it.url, it.title, false); } catch {}
+  try { for (const it of await getFeed()) add(it.url, it.title, false, +new Date(it.published) || 0); } catch {}
   // The same event from other outlets, then reaction pieces: criticism, analysts and reviews.
   const base = noOutlet(titles[0]);
-  const queries: [string, boolean][] = [[titles[0], false], [titles[1], false], [`${base} criticism concerns limitations`, true], [`${base} analysts experts react`, true]];
+  const queries: [string, boolean][] = [[titles[0], false], [titles[1], false], ...(reaction ? ([[`${base} criticism concerns limitations`, true], [`${base} analysts experts react`, true]] as [string, boolean][]) : [])];
   const results = await Promise.allSettled(queries.map(async ([q, loose]) => {
     const res = await fetch(`https://www.bing.com/news/search?q=${encodeURIComponent(noOutlet(q))}&format=rss`, { headers: { "user-agent": "Mozilla/5.0 (compatible; ContextLayerBot/0.1)" }, signal: AbortSignal.timeout(8000), next: { revalidate: 3600 } });
-    if (!res.ok) return [] as { u: string; title: string; loose: boolean }[];
+    if (!res.ok) return [] as { u: string; title: string; loose: boolean; pub: number }[];
     const xml = await res.text();
-    const out: { u: string; title: string; loose: boolean }[] = [];
+    const out: { u: string; title: string; loose: boolean; pub: number }[] = [];
     for (const b of xml.match(/<item[\s\S]*?<\/item>/gi) ?? []) {
       const title = strip(b.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
       let u = strip(b.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] ?? "");
       try { const t = new URL(u).searchParams.get("url"); if (t) u = t; } catch {}
-      out.push({ u, title: noOutlet(title), loose });
+      out.push({ u, title: noOutlet(title), loose, pub: +new Date(strip(b.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] ?? "")) || 0 });
     }
     return out;
   }));
-  for (const r of results) if (r.status === "fulfilled") for (const x of r.value) add(x.u, x.title, x.loose);
+  for (const r of results) if (r.status === "fulfilled") for (const x of r.value) add(x.u, x.title, x.loose, x.pub);
   cands.sort((a, b) => Number(b.approved) - Number(a.approved) || b.score - a.score);
   const seen = new Set<string>();
-  return cands.filter((c) => { const h = hostOf(c.url); if (seen.has(h)) return false; seen.add(h); return true; }).slice(0, 6).map((c) => c.url);
+  return cands.filter((c) => { const h = hostOf(c.url); if (seen.has(h)) return false; seen.add(h); return true; }).slice(0, 6).map((c) => ({ url: c.url, pub: c.pub }));
 }
 
 // ---------- step 3: read them together and pull out who says what ----------
@@ -122,7 +123,7 @@ async function build(url: string): Promise<Perspectives | null> {
   const k = await llmJson({ system: KIND_SYSTEM, user: `Headline: ${card.headline}\nSummary: ${card.summary.text}\n${card.key_points.map((c) => "- " + c.text).join("\n")}`, schemaName: "story_kind", schema: kindSchema });
   if (!KindOut.parse(k.json).has_sides) return { rev: 1, kind: "single", groups: [], outlets: [] };
 
-  const urls = await otherCoverage(url, [card.publisher_headline, card.headline]);
+  const urls = (await coverageCandidates(url, [card.publisher_headline, card.headline])).map((c) => c.url);
   if (dbg) dbg.found = urls.map(hostOf);
   const main = await fetchArticle(url, { withPrimary: true });
   const others: Article[] = [];
