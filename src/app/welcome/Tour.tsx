@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { log } from "@/lib/store";
+import { fragmentUrl } from "@/components/ContextCard";
 
 const S = [
   { id: "s1", pre: "CloudVault said Tuesday it will use ", term: "federated learning", post: " to improve search across customer backups." },
@@ -46,7 +49,7 @@ export default function Tour() {
     <div className="tour" id="tour">
       <div className="tour-tabs" role="tablist" aria-label="What Context Layer does">
         {TABS.map((x) => (
-          <button key={x.id} role="tab" aria-selected={tab === x.id} data-c={x.color} className={"tour-tab" + (tab === x.id ? " on" : "")} onClick={() => setTab(x.id)}>{x.label}</button>
+          <button key={x.id} role="tab" aria-selected={tab === x.id} data-c={x.color} className={"tour-tab" + (tab === x.id ? " on" : "")} onClick={() => { setTab(x.id); log("landing_tab", { tab: x.id }); }}>{x.label}</button>
         ))}
       </div>
       <div className="tour-body" role="tabpanel" data-c={t.color}>
@@ -224,27 +227,76 @@ export function Reveal({ text }: { text: string }) {
   return <p ref={ref} className="reveal">{words.map((w, i) => <span key={i} className={i / words.length < p ? "on" : ""}>{w} </span>)}</p>;
 }
 
-/* Hero: a live story card */
+type Demo = { url: string; source: string; headline: string; term: string; plain: string; termText: string; claim: { text: string; quote: string; srcUrl: string } };
+const FALLBACK: Demo = {
+  url: "", source: "Example", headline: "CloudVault will train its AI on customer backups", term: "federated learning", plain: DEF,
+  termText: "CloudVault said Tuesday it will use federated learning to improve search across customer backups.",
+  claim: { text: "Customers who do not opt out by March 3 will have their backups used to train its models", quote: "Customers who do not opt out by March 3 will have their backups scanned and used to train the company's models.", srcUrl: "" },
+};
+
+function TermSentence({ text, term, open, onTap }: { text: string; term: string; open: boolean; onTap: () => void }) {
+  const i = text.toLowerCase().indexOf(term.toLowerCase());
+  if (i < 0) return <>{text}</>;
+  return <>{text.slice(0, i)}<button className="term" aria-expanded={open} onClick={onTap}>{text.slice(i, i + term.length)}</button>{text.slice(i + term.length)}</>;
+}
+
+/* Hero: a real, already-checked story from today's feed (falls back to an example) */
 export function HeroCard() {
+  const [demo, setDemo] = useState<Demo | null | undefined>(undefined);
   const [term, setTerm] = useState(false);
   const [src, setSrc] = useState(false);
   const touched = useRef(false);
   useEffect(() => {
+    fetch("/api/welcome-demo").then((r) => r.json()).then((j) => setDemo(j.none ? null : j)).catch(() => setDemo(null));
+  }, []);
+  useEffect(() => {
+    if (demo === undefined) return;
     const a = setTimeout(() => { if (!touched.current) setTerm(true); }, 1200);
     const b = setTimeout(() => { if (!touched.current) setSrc(true); }, 2800);
     return () => { clearTimeout(a); clearTimeout(b); };
-  }, []);
+  }, [demo]);
+  const d = demo === undefined ? null : demo ?? FALLBACK;
+  const real = !!demo;
+  const tap = (f: () => void, name: string) => { touched.current = true; f(); log("landing_demo", { what: name, real }); };
   return (
     <div className="hc">
       <div className="hc-card">
-        <p className="art-meta">Today in tech</p>
-        <h4>CloudVault will train its AI on customer backups</h4>
-        <p className={"art-s"}>CloudVault said Tuesday it will use <button className="term" aria-expanded={term} onClick={() => { touched.current = true; setTerm(!term); }}>federated learning</button> to improve search across customer backups.</p>
-        {term && <p className="st-pop"><b>federated learning:</b> {DEF}</p>}
-        <p className={"art-s" + (src ? " hit" : "")}>Customers who do not opt out by March 3 will have their backups used to train its models <button className={"cite" + (src ? " on" : "")} aria-pressed={src} onClick={() => { touched.current = true; setSrc(!src); }}>1</button></p>
-        {src && <p className="passage">“<mark>Customers who do not opt out by March 3 will have their backups scanned and used to train the company's models.</mark>”</p>}
-        {!term && !src && <p className="st-hint">Go on, tap the underline and the 1.</p>}
+        {!d ? <div className="hc-skel" aria-hidden="true"><i /><i /><i /></div> : (
+          <>
+            <p className="art-meta">{real ? `From today’s feed · ${d.source}` : "Example story"}</p>
+            <h4>{d.headline}</h4>
+            <p className="art-s"><TermSentence text={d.termText} term={d.term} open={term} onTap={() => tap(() => setTerm(!term), "term")} /></p>
+            {term && <p className="st-pop"><b>{d.term}:</b> {d.plain}</p>}
+            <p className={"art-s" + (src ? " hit" : "")}>{d.claim.text.replace(/\.$/, "")} <button className={"cite" + (src ? " on" : "")} aria-pressed={src} onClick={() => tap(() => setSrc(!src), "cite")}>1</button></p>
+            {src && <p className="passage">“<mark>{d.claim.quote}</mark>”{real && d.claim.srcUrl && <> <a className="st-src" href={fragmentUrl(d.claim.srcUrl, d.claim.quote)} target="_blank" rel="noreferrer">Open it in the article</a></>}</p>}
+            {!term && !src && <p className="st-hint">Go on, tap the underline and the 1.</p>}
+            {real && <a className="hc-open" href={`/story?u=${encodeURIComponent(d.url)}`}>Read the full explainer</a>}
+          </>
+        )}
       </div>
     </div>
+  );
+}
+
+/* Hero: paste a link and go straight to the explained story */
+export function PasteHero() {
+  const r = useRouter();
+  const [v, setV] = useState("");
+  const [err, setErr] = useState("");
+  function go(e: React.FormEvent) {
+    e.preventDefault();
+    let u = v.trim();
+    if (u && !/^https?:\/\//i.test(u) && /^[\w-]+(\.[\w-]+)+/.test(u)) u = "https://" + u;
+    try { const x = new URL(u); if (!/^https?:$/.test(x.protocol)) throw 0; } catch { setErr("Paste a link to a news story. It should start with http."); return; }
+    try { localStorage.setItem("cl_seen", "1"); } catch {}
+    log("landing_paste");
+    r.push(`/story?u=${encodeURIComponent(u)}`);
+  }
+  return (
+    <form className="pastehero" onSubmit={go}>
+      <input value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} placeholder="Paste a news link" aria-label="Paste a news link" inputMode="url" />
+      <button className="btn big" type="submit">Explain it</button>
+      {err && <p className="ph-err" role="alert">{err}</p>}
+    </form>
   );
 }
