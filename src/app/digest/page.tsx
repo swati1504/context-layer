@@ -30,12 +30,13 @@ export default function Digest() {
     })).filter((g) => g.rows.length);
   }, [items, follows]);
 
-  const day = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const [day, setDay] = useState("");
+  useEffect(() => setDay(new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })), []);
   const empty = items !== null && !updated.length && !groups.length;
   return (
     <main className="narrow">
       <h1 className="page-title">Your digest</h1>
-      <p className="lede">{day}. What changed in the stories you saved, and the latest on the companies and topics you follow.</p>
+      <p className="lede">{day ? day + ". " : ""}What changed in the stories you saved, and the latest on the companies and topics you follow.</p>
 
       {updated.length > 0 && (
         <section className="sec">
