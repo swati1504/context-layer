@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { log } from "@/lib/store";
+import { startAutoSync } from "@/lib/sync";
 
 // Site-wide behaviour logging. Anonymous: a random browser id, no names or emails.
 const get = (s: Storage, k: string) => { try { return s.getItem(k); } catch { return null; } };
@@ -27,6 +28,7 @@ function startEvents(path: string) {
 
 export default function Tracker() {
   const path = usePathname();
+  useEffect(() => startAutoSync(), []);
 
   useEffect(() => { if (!path.startsWith("/admin")) startEvents(path); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

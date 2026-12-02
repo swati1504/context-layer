@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import SyncBox from "@/components/SyncBox";
 import StoryImage from "@/components/StoryImage";
 import { copyShare, readSince, removeFav, restoreFav, useFavs, type Fav } from "@/lib/store";
 
@@ -48,6 +49,7 @@ export default function Saved() {
           </article>
         ))}
       </div>
+      <SyncBox />
       {(undo || msg) && (
         <div className="toast" role="status">
           {msg || "Removed from Saved."}

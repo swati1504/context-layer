@@ -8,7 +8,7 @@ import Explainable from "@/components/Explainable";
 import StoryImage from "@/components/StoryImage";
 import { WhyThis } from "@/components/FeedBits";
 import { addHistory, openProfile, rankReason, readHistory, useProfile } from "@/lib/profile";
-import { FREE_LIMIT, atLimit, isStudy, log, markUsed, warmStory, useFavs, usedCards } from "@/lib/store";
+import { FREE_LIMIT, atLimit, isStudy, log, markUsed, warmStory, useFavs, useFollows, followHit, usedCards } from "@/lib/store";
 
 type Item = { title: string; url: string; source: string; teaser: string; published: string; topics: string[]; also: { source: string; url: string }[]; card: Card | null };
 type Slot = { status: "loading" | "done" | "error"; card?: Card; error?: string; code?: string };
@@ -61,7 +61,7 @@ function LimitModal({ onClose }: { onClose: () => void }) {
     <div className="scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="lm-h">
         <h2 id="lm-h">You have used your {FREE_LIMIT} free links this month</h2>
-        <p>Stories in the feed and shared stories stay free. Pasting your own links resets on the 1st. Plus is coming soon: unlimited links, saved history, and a daily digest. It is not open yet.</p>
+        <p>Stories in the feed and shared stories stay free. Pasting your own links resets on the 1st. Plus is coming soon: unlimited links and more questions per story. It is not open yet.</p>
         <div className="kv"><span>Planned monthly</span><span>$4.99</span><span>Planned yearly</span><span>$39</span></div>
         {thanks ? <p style={{ color: "var(--ok)" }}>Noted. We will tell you when Plus opens.</p> : (
           <div className="modal-acts" style={{ justifyContent: "flex-start" }}>
@@ -91,7 +91,7 @@ export default function Home() {
   const [limit, setLimit] = useState(false);
   const [used, setUsed] = useState(0);
   const [hist, setHist] = useState<string[]>([]);
-  const [view, setView] = useState<"you" | "all">("you");
+  const [view, setView] = useState<"you" | "all" | "follow">("you");
   const result = useRef<HTMLElement>(null);
   const router = useRouter();
   const [drag, setDrag] = useState(false);
@@ -129,11 +129,13 @@ export default function Home() {
     return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); };
   }, [study]);
 
+  const follows = useFollows();
+  const following = !study && view === "follow";
   const personal = !study && view === "you" && !!profile?.interests.length;
   const ranked = useMemo(() => {
     if (!items) return null;
     const base = items.map((it, i) => ({ it, i, ...rankReason(profile, it.topics ?? [], hist, it.title + " " + it.teaser + " " + (it.card?.tags.join(" ") ?? "")) }));
-    const list = study ? base.slice(0, 6) : base;
+    const list = study ? base.slice(0, 6) : following ? base.filter((b) => followHit(follows, b.it.title + " " + b.it.teaser + " " + (b.it.card?.tags.join(" ") ?? ""), [...(b.it.topics ?? []), ...(b.it.card?.tags ?? [])])) : base;
     if (!personal) return { rows: list.map((b) => ({ ...b.it, reason: undefined as string | undefined })), split: -1 };
     // Inside each tier, newer and more relevant both count: relevance (how strongly it matches) plus freshness that fades over about a day.
     const now = Date.now();
@@ -142,7 +144,7 @@ export default function Home() {
     const hit = list.filter((b) => b.match).sort((a, b) => weight(b) - weight(a) || a.i - b.i);
     const rest = list.filter((b) => !b.match).sort((a, b) => weight(b) - weight(a) || a.i - b.i);
     return { rows: [...hit, ...rest].map((b) => ({ ...b.it, reason: b.match || b.score > 0 ? b.reason : undefined })), split: hit.length };
-  }, [items, profile, hist, personal, study]);
+  }, [items, profile, hist, personal, study, following, follows]);
 
   const savedTags = useMemo(() => favs.flatMap((f) => (f.card?.tags ?? []).map((t: string) => t.toLowerCase())), [favs]);
   const cardOf = (it: Item) => slots[it.url]?.card ?? it.card ?? undefined;
@@ -305,7 +307,8 @@ export default function Home() {
         {!study && (
           <div className="seg" role="group" aria-label="Feed view">
             <button aria-pressed={personal} onClick={() => { log("view_toggle", { view: "you" }); if (!profile?.interests.length) openProfile(); else setView("you"); }}>For you</button>
-            <button aria-pressed={!personal} onClick={() => { setView("all"); log("view_toggle", { view: "all" }); }}>All news</button>
+            <button aria-pressed={!personal && !following} onClick={() => { setView("all"); log("view_toggle", { view: "all" }); }}>All news</button>
+            <button aria-pressed={following} onClick={() => { setView("follow"); log("view_toggle", { view: "follow" }); }}>Following{follows.length > 0 ? ` (${follows.length})` : ""}</button>
           </div>
         )}
       </div>
@@ -313,7 +316,8 @@ export default function Home() {
 
       <div>
         {ranked === null && <p className="empty">Loading stories…</p>}
-        {ranked?.rows.length === 0 && <p className="empty">Could not load the feed right now. Paste a link above to try a story.</p>}
+        {following && ranked?.rows.length === 0 && <p className="empty">{follows.length === 0 ? "You are not following anything yet. Open a story and tap a company or topic to follow it." : "Nothing new about " + follows.join(", ") + " right now. We will keep looking."}</p>}
+        {!following && ranked?.rows.length === 0 && <p className="empty">Could not load the feed right now. Paste a link above to try a story.</p>}
         {personal && ranked && ranked.split === 0 && <p className="fine" style={{ margin: "16px 0 0" }}>No stories match your picks right now. Showing everything instead, and we will keep looking.</p>}
         {ranked?.rows.map((it, idx) => {
           const slot = slots[it.url];

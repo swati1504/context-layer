@@ -32,10 +32,10 @@ export default function Pricing() {
           <ul>
             <li>Unlimited pasted links</li>
             <li>5 follow-up questions per story</li>
-            <li className="soon"><span className="chip">Planned</span>follow companies and topics</li>
-            <li className="soon"><span className="chip">Planned</span>daily digest of what you follow</li>
-            <li className="soon"><span className="chip">Planned</span>saved history synced across devices</li>
-            <li className="soon"><span className="chip">Planned</span>see what changed since you last read a developing story</li>
+            <li>Follow companies and topics</li>
+            <li>Daily digest of what you follow, in the app <span className="fine">(by email: planned)</span></li>
+            <li>Saved history synced across devices</li>
+            <li>See what changed since you last read a developing story</li>
           </ul>
           <Link className="btn plan-cta" href="/">Try it free first</Link>
         </section>

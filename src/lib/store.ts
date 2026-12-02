@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import type { Card } from "@/components/ContextCard";
 
 const get = <T,>(k: string, d: T): T => { try { const s = localStorage.getItem(k); return s ? (JSON.parse(s) as T) : d; } catch { return d; } };
+export const lsGet = get;
+export const lsSet = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const set = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 // ---- identity + study mode ----
@@ -27,11 +29,13 @@ export function log(event: string, props: Record<string, unknown> = {}) {
 // ---- favorites ----
 export type Fav = { url: string; title: string; source: string; savedAt: number; card: Card };
 export const getFavs = () => get<Fav[]>("cl_favs", []);
-export function removeFav(url: string) { set("cl_favs", getFavs().filter((x) => x.url !== url)); window.dispatchEvent(new Event("cl-favs")); }
+const tomb = (k: string, id: string) => { const d = get<Record<string, number>>(k, {}); d[id.toLowerCase()] = Date.now(); set(k, d); };
+export function removeFav(url: string) { tomb("cl_favs_del", url); set("cl_favs", getFavs().filter((x) => x.url !== url)); window.dispatchEvent(new Event("cl-favs")); }
 export function restoreFav(f: Fav) { set("cl_favs", [f, ...getFavs().filter((x) => x.url !== f.url)]); window.dispatchEvent(new Event("cl-favs")); }
 export function toggleFav(f: Omit<Fav, "savedAt">): boolean {
   const all = getFavs();
   const has = all.some((x) => x.url === f.url);
+  if (has) tomb("cl_favs_del", f.url);
   set("cl_favs", has ? all.filter((x) => x.url !== f.url) : [{ ...f, savedAt: Date.now() }, ...all]);
   window.dispatchEvent(new Event("cl-favs"));
   return !has;
@@ -45,6 +49,38 @@ export function useFavs() {
     return () => window.removeEventListener("cl-favs", u);
   }, []);
   return f;
+}
+
+// ---- followed companies and topics ----
+export const getFollows = () => get<string[]>("cl_follows", []);
+export function toggleFollow(name: string): boolean {
+  const all = getFollows();
+  const has = all.some((x) => x.toLowerCase() === name.toLowerCase());
+  if (has) tomb("cl_follows_del", name);
+  if (!has) { const o = get<Record<string, number>>("cl_follows_on", {}); o[name.toLowerCase()] = Date.now(); set("cl_follows_on", o); }
+  set("cl_follows", has ? all.filter((x) => x.toLowerCase() !== name.toLowerCase()) : [...all, name]);
+  window.dispatchEvent(new Event("cl-follows"));
+  return !has;
+}
+export function useFollows() {
+  const [f, setF] = useState<string[]>([]);
+  useEffect(() => {
+    const u = () => setF(getFollows());
+    u();
+    window.addEventListener("cl-follows", u);
+    return () => window.removeEventListener("cl-follows", u);
+  }, []);
+  return f;
+}
+const esc2 = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// A story is in someone's Following when it names a followed company, or belongs to a followed topic.
+export function followHit(follows: string[], text: string, topics: string[] = []): string | null {
+  const t = topics.map((x) => x.toLowerCase());
+  for (const f of follows) {
+    if (t.includes(f.toLowerCase())) return f;
+    if (new RegExp(`(^|[^a-z0-9])${esc2(f.trim())}([^a-z0-9]|$)`, "i").test(text)) return f;
+  }
+  return null;
 }
 
 // ---- when you last read each story (powers "what changed since you last read") ----

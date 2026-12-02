@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/", label: "Feed" },
   { href: "/week", label: "This week" },
   { href: "/community", label: "Community" },
+  { href: "/digest", label: "Digest" },
   { href: "/saved", label: "Saved" },
   { href: "/pricing", label: "Pricing" },
   { href: "/welcome", label: "About" },
