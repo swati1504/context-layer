@@ -40,13 +40,13 @@ export default function Pricing() {
           <Link className="btn plan-cta" href="/">Try it free first</Link>
         </section>
         <section className="plan">
-          <h3>Teams and classes</h3>
-          <div className="price">Let&rsquo;s talk</div>
+          <h3>Classes and teams</h3>
+          <div className="price">Built for groups</div>
           <small className="plan-sub">for schools and workplaces</small>
           <ul>
-            <li className="soon"><span className="chip">Planned</span>shared reading lists</li>
-            <li className="soon"><span className="chip">Planned</span>Plus for everyone in the group</li>
-            <li className="soon"><span className="chip">Planned</span>help getting started</li>
+            <li className="soon"><span className="chip">Planned</span>shared reading lists for a class or team, opened from one link with no sign-up</li>
+            <li className="soon"><span className="chip">Planned</span>one weekly &ldquo;what changed&rdquo; digest on the topics your group follows</li>
+            <li className="soon"><span className="chip">Planned</span>a private discussion on every story, visible only to your group</li>
           </ul>
           <Link className="btn sec-btn plan-cta" href="/">See how it works</Link>
         </section>
