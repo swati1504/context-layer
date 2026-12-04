@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import TagFollow from "@/components/TagFollow";
 import AccountBox from "@/components/AccountBox";
 import StoryImage from "@/components/StoryImage";
-import { copyShare, readSince, removeFav, restoreFav, useFavs, type Fav } from "@/lib/store";
+import { copyShare, getFavs, readSince, removeFav, restoreFav, useFavs, type Fav } from "@/lib/store";
 
 export default function Saved() {
   const favs = useFavs();
@@ -12,6 +12,12 @@ export default function Saved() {
   const [msg, setMsg] = useState("");
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [latest, setLatest] = useState<Record<string, { kind: string; text: string; at: number }>>({});
+  useEffect(() => {
+    // Demo only: pre-save the Huang story so Saved looks the same on any device.
+    if (sessionStorage.getItem("cl_demo_saved")) return;
+    sessionStorage.setItem("cl_demo_saved", "1");
+    fetch("/api/demo-saved").then((r) => r.json()).then((j) => { if (j.fav && !getFavs().some((x) => x.url === j.fav.url)) restoreFav(j.fav); }).catch(() => {});
+  }, []);
   const key = favs.map((f) => f.url).join("|");
   useEffect(() => {
     if (!favs.length) return;
