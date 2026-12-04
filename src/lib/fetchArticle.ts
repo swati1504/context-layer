@@ -38,7 +38,7 @@ async function assertPublic(u: URL) {
   const ips = net.isIP(host) ? [host] : (await lookup(host, { all: true }).catch(() => [])).map((r) => r.address);
   if (ips.length === 0 || ips.some(privateIp)) throw new FetchError("bad_url", "Not a public site");
 }
-async function safeFetch(url: string): Promise<Response | null> {
+export async function safeFetch(url: string): Promise<Response | null> {
   let cur = url;
   for (let hop = 0; hop < 5; hop++) {
     const u = new URL(cur);

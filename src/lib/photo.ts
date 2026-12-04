@@ -1,6 +1,7 @@
 // Topic-level stock photos from Unsplash. We search by topic (not by story) so images are relevant but never misleading,
 // and pick one deterministically per story so the feed does not repeat the same picture.
 import { lookupSource } from "./sources";
+import { safeFetch } from "./fetchArticle";
 export type Photo = { src: string; credit: string; creditUrl: string; alt: string; kind?: "source" | "stock" };
 
 export const TOPIC_QUERY: Record<string, string> = {
@@ -47,22 +48,31 @@ export async function topicPhotos(topic: string): Promise<Photo[]> {
 
 export async function pickPhoto(topic: string, seed: string): Promise<Photo | null> {
   if (/^https?:\/\//.test(seed)) { const own = await sourceImage(seed); if (own) return own; }
-  const list = await topicPhotos(topic);
+  let list = await topicPhotos(topic);
+  if (!list.length && topic !== "general") list = await topicPhotos("general");
   return list.length ? list[hash(seed) % list.length] : null;
 }
 
 // The story's own lead image, read from the article page of an approved outlet (og:image). Hotlinked, never copied, and credited to the outlet.
 export async function sourceImage(url: string): Promise<Photo | null> {
   const src = lookupSource(url);
-  if (!src) return null;
   try {
-    const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; ContextLayerBot/0.1)", accept: "text/html" }, next: { revalidate: 604800 }, signal: AbortSignal.timeout(8000) });
-    if (!r.ok) return null;
-    const html = (await r.text()).slice(0, 120000);
+    let html: string;
+    if (src) {
+      const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; ContextLayerBot/0.1)", accept: "text/html" }, next: { revalidate: 604800 }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return null;
+      html = (await r.text()).slice(0, 120000);
+    } else {
+      // A link the reader pasted from any other public site: same lead image, credited to that site by name.
+      const r = await safeFetch(url);
+      if (!r || !r.ok) return null;
+      html = (await r.text()).slice(0, 120000);
+    }
     const m = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)(?::src)?["'][^>]*content=["']([^"']+)["']/i) ?? html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
     if (!m) return null;
     const img = new URL(m[1].replace(/&amp;/g, "&"), url).toString();
     if (!/^https:/.test(img)) return null;
-    return { src: img, credit: src.name, creditUrl: url, alt: "", kind: "source" };
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    return { src: img, credit: src?.name ?? host, creditUrl: url, alt: "", kind: "source" };
   } catch { return null; }
 }
