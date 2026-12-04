@@ -1,5 +1,6 @@
 // Live feed from RSS of approved sources. Headlines and teasers come straight from the source.
 import { classify } from "./interests";
+import { DEMO_ON, demoFeed } from "./demo";
 export type FeedItem = { title: string; url: string; source: string; teaser: string; published: string; topics: string[] };
 
 // Each feed says which interest it mainly serves, so stories about health, money, kids and so on actually reach the feed.
@@ -72,7 +73,10 @@ export async function getFeed(debug?: Record<string, number | string>): Promise<
     }
   });
   const cutoff = Date.now() - 21 * 864e5; // niche topics publish less often, so keep three weeks instead of cutting by count
-  return [...byUrl.values()].filter((i) => !+new Date(i.published) || +new Date(i.published) > cutoff).sort((a, b) => +new Date(b.published) - +new Date(a.published)).slice(0, 120);
+  const live = [...byUrl.values()].filter((i) => !+new Date(i.published) || +new Date(i.published) > cutoff).sort((a, b) => +new Date(b.published) - +new Date(a.published)).slice(0, 120);
+  if (!DEMO_ON) return live;
+  const pinned = demoFeed();
+  return [...pinned, ...live.filter((i) => !pinned.some((p) => p.url === i.url))];
 }
 export const FEED_LIST = FEEDS;
 

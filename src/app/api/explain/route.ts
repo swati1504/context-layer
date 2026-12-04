@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { llmJson } from "@/lib/llm";
+import { demoExplain } from "@/lib/demo";
 
 export const maxDuration = 30;
 const schema = { type: "object", additionalProperties: false, required: ["covered", "explanation"], properties: { covered: { type: "boolean" }, explanation: { type: "string" } } };
@@ -9,6 +10,8 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => null);
   const selection = String(b?.selection ?? "").trim().slice(0, 400);
   if (!selection || !Array.isArray(b?.facts)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
+  const demo = demoExplain(selection);
+  if (demo) return NextResponse.json(demo);
   try {
     const r = await llmJson({
       system:

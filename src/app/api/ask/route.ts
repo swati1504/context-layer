@@ -6,6 +6,7 @@ import { datesOk, supportCheck, type Claim2 } from "@/lib/card";
 import { fetchArticle, FetchError } from "@/lib/fetchArticle";
 import { takeBudget } from "@/lib/budget";
 import { ASK_FREE, bumpCookie, usedFor } from "@/lib/askCap";
+import { demoAnswer } from "@/lib/demo";
 
 export const maxDuration = 60;
 const claimJ = { type: "object", additionalProperties: false, required: ["text", "quote", "from"], properties: { text: { type: "string" }, quote: { type: "string" }, from: { type: "string", enum: ["primary", "reporting"] } } };
@@ -24,6 +25,8 @@ export async function POST(req: Request) {
   const url = String(b?.url ?? "").trim();
   const question = String(b?.question ?? "").trim().slice(0, 300);
   if (!url || question.length < 3) return NextResponse.json({ error: "bad_request" }, { status: 400 });
+  const demo = demoAnswer(url, question);
+  if (demo) return NextResponse.json(demo);
   if (usedFor(req, url) >= ASK_FREE) return NextResponse.json({ error: "cap" }, { status: 429 });
   if (!takeBudget()) return NextResponse.json({ error: "limit" }, { status: 429 });
   try {

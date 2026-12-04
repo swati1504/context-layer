@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { demoPerspectives } from "./demo";
 import { llmJson } from "./llm";
 import { quoteExists } from "./verify";
 import { datesOk, supportCheck } from "./card";
@@ -21,6 +22,8 @@ const inflight = new Map<string, Promise<Perspectives | null>>();
 const isP = (c: unknown): c is Perspectives => (c as { rev?: number } | null)?.rev === 1 && Array.isArray((c as Perspectives).groups);
 
 export async function lookupPerspectives(url: string): Promise<Perspectives | null> {
+  const d = demoPerspectives(url);
+  if (d) return d;
   const m = mem.get(url);
   if (m) return m;
   const s = await getCachedCard(key(url));

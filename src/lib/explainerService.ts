@@ -3,12 +3,15 @@ import { generateExplainerStream, type Explainer, type Ev } from "./explainer";
 import { getCachedCard, saveCard } from "./supabase";
 import { takeBudget } from "./budget";
 import { LimitError } from "./cardService";
+import { demoExplainer } from "./demo";
 
 const key = (url: string) => "x2:" + url;
 const mem = new Map<string, Explainer>();
 const isX = (c: unknown): c is Explainer => (c as { rev?: number } | null)?.rev === 4 && Array.isArray((c as Explainer).sections);
 
 export async function lookupExplainer(url: string): Promise<Explainer | null> {
+  const d = demoExplainer(url);
+  if (d) return d;
   const m = mem.get(url);
   if (m) return m;
   const s = await getCachedCard(key(url));

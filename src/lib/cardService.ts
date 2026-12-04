@@ -2,12 +2,15 @@ import { fetchArticle, articleFromText } from "./fetchArticle";
 import { generateCard, type VerifiedCard } from "./card";
 import { getCachedCard, getCachedCards, saveCard } from "./supabase";
 import { takeBudget } from "./budget";
+import { demoCard, demoCards } from "./demo";
 
 const mem = new Map<string, VerifiedCard>();
 const inflight = new Map<string, Promise<VerifiedCard>>();
 const isV2 = (c: unknown): c is VerifiedCard => (c as { v?: number; rev?: number } | null)?.rev === 6;
 
 export async function lookupCard(url: string): Promise<VerifiedCard | null> {
+  const d = demoCard(url);
+  if (d) return d;
   const m = mem.get(url);
   if (m) return m;
   const s = await getCachedCard(url);
@@ -15,9 +18,9 @@ export async function lookupCard(url: string): Promise<VerifiedCard | null> {
   return null;
 }
 export async function lookupMany(urls: string[]): Promise<Record<string, VerifiedCard>> {
-  const out: Record<string, VerifiedCard> = {};
+  const out: Record<string, VerifiedCard> = { ...demoCards(urls) };
   const miss: string[] = [];
-  for (const u of urls) { const m = mem.get(u); if (m) out[u] = m; else miss.push(u); }
+  for (const u of urls) { if (out[u]) continue; const m = mem.get(u); if (m) out[u] = m; else miss.push(u); }
   const got = await getCachedCards(miss);
   for (const [u, c] of Object.entries(got)) if (isV2(c)) { mem.set(u, c); out[u] = c; }
   return out;
