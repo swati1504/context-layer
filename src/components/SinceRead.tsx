@@ -15,10 +15,11 @@ export default function SinceRead({ url }: { url: string }) {
   useEffect(() => {
     let dead = false;
     const prev = getReadAt(url);
+    const viaSaved = !!new URLSearchParams(window.location.search).get("s");
     markRead(url);
-    fetch("/api/updates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url, since: prev }) })
+    fetch("/api/updates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url, since: prev, via: viaSaved ? "saved" : "" }) })
       .then((r) => r.json())
-      .then((j) => { if (!dead && prev && j.count > 0) { setRes({ since: prev, entries: j.entries }); log("updates_shown", { url, n: j.count }); } })
+      .then((j) => { if (!dead && (prev || viaSaved) && j.count > 0) { setRes({ since: prev || Date.now(), entries: j.entries }); log("updates_shown", { url, n: j.count }); } })
       .catch(() => {});
     return () => { dead = true; };
   }, [url]);

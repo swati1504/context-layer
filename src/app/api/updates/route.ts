@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { checkUpdates, isStale, lookupUpdates, since } from "@/lib/updates";
+import { demoUpdates } from "@/lib/demo";
 
 export const maxDuration = 60;
 
@@ -9,6 +10,7 @@ export async function POST(req: Request) {
   const url = String(b.url ?? "").trim();
   const at = Number(b.since) || 0;
   if (!url) return NextResponse.json({ count: 0, entries: [] });
+  if (demoUpdates(url) && b.via !== "saved") return NextResponse.json({ count: 0, entries: [] }); // demo: the "what changed" box only appears when opened from Saved
   try {
     const u = (await checkUpdates(url)) ?? (await lookupUpdates(url));
     return NextResponse.json(since(u, at));

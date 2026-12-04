@@ -45,7 +45,7 @@ export default function Saved() {
             {latest[f.url] ? <p className="whatsnew"><b>{{ new: "New", changed: "Changed", unclear: "Still unclear" }[latest[f.url].kind] ?? "New"}:</b> {latest[f.url].text} <span className="fine">Found {new Date(latest[f.url].at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}.</span></p> : f.card?.v === 2 && <p>{f.card.summary.text}</p>}
             {f.card?.v === 2 && <TagFollow tags={f.card.tags ?? []} />}
             <div className="actions">
-              <Link className="ghost" style={{ textDecoration: "none" }} href={`/story?u=${encodeURIComponent(f.url)}`} aria-label={`Open story: ${f.title}`}>Open story</Link>
+              <Link className="ghost" style={{ textDecoration: "none" }} href={`/story?u=${encodeURIComponent(f.url)}&s=1`} aria-label={`Open story: ${f.title}`}>Open story</Link>
               <button className="quiet" onClick={async () => { setMsg((await copyShare(f.url)) ? "Link copied" : "Could not copy"); setTimeout(() => setMsg(""), 2200); }} aria-label={`Share: ${f.title}`}>Share</button>
               <button className="quiet" onClick={() => remove(f)} aria-label={`Remove from Saved: ${f.title}`}>Remove from Saved</button>
             </div>
