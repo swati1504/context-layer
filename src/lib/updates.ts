@@ -3,6 +3,7 @@ import { llmJson } from "./llm";
 import { quoteExists } from "./verify";
 import { datesOk, supportCheck } from "./card";
 import { fetchArticle, type Article } from "./fetchArticle";
+import { demoUpdates } from "./demo";
 import { lookupCard } from "./cardService";
 import { getCachedCard, saveCard } from "./supabase";
 import { takeBudget } from "./budget";
@@ -26,6 +27,8 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(
 const sentences = (t: string) => t.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length > 40);
 
 export async function lookupUpdates(url: string): Promise<Updates | null> {
+  const d = demoUpdates(url);
+  if (d) return d;
   const m = mem.get(url);
   if (m) return m;
   const s = await getCachedCard(key(url));
@@ -35,7 +38,8 @@ export async function lookupUpdates(url: string): Promise<Updates | null> {
 
 // What a reader sees: only entries after their last visit, newest first, and a flag for whether a check is due.
 export function since(u: Updates | null, at: number) {
-  const entries = (u?.entries ?? []).filter((e) => e.at > at && e.items.length).sort((a, b) => b.at - a.at);
+  const all = !!(u as { demo?: boolean } | null)?.demo;
+  const entries = (u?.entries ?? []).filter((e) => (all || e.at > at) && e.items.length).sort((a, b) => b.at - a.at);
   return { entries, count: entries.reduce((n, e) => n + e.items.length, 0), checkedAt: u?.checkedAt ?? 0 };
 }
 export const isStale = (u: Updates | null) => !u || Date.now() - u.checkedAt > STALE;
@@ -94,6 +98,8 @@ async function build(url: string): Promise<Updates | null> {
 }
 
 export function checkUpdates(url: string): Promise<Updates | null> {
+  const d = demoUpdates(url);
+  if (d) return Promise.resolve(d);
   const running = inflight.get(url);
   if (running) return running;
   const p = (async () => {

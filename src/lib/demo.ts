@@ -5,6 +5,7 @@ import type { VerifiedCard, Claim2 } from "./card";
 import type { Explainer } from "./explainer";
 import type { Perspectives } from "./perspectives";
 import type { FeedItem } from "./feed";
+import type { Updates } from "./updates";
 
 export const DEMO_ON = process.env.DEMO_OFF !== "1";
 
@@ -525,4 +526,20 @@ export function demoExplain(selection: string): { covered: boolean; explanation:
   const s = norm(selection);
   const hit = terms.find((t) => t.keys.some((k) => s.includes(norm(k)) || (s.length >= 6 && norm(k).includes(s))));
   return hit ? { covered: hit.covered, explanation: hit.text } : null;
+}
+
+// ---------------------------------------------------------------- "what changed since you last read" (Saved page badge and story banner)
+// Always shown for the Huang story, even after it has been opened, so the demo can be repeated.
+export function demoUpdates(u: string): (Updates & { demo: true }) | null {
+  if (!DEMO_ON || u !== U1) return null;
+  const at = Date.now() - 25 * 60_000;
+  return {
+    rev: 1, demo: true, firstSeen: at - 3_600_000, checkedAt: Date.now(), hash: "demo", base: "", seen: [],
+    entries: [{ at, items: [
+      { kind: "new", text: "Scott ordered Huang to preserve all records, such as board meeting minutes and text messages, dating back to January 2023.", quote: "Mr. Scott ordered Mr. Huang to preserve all records, such as board meeting minutes and text messages, dating back to January 2023.", source: CSM },
+      { kind: "new", text: "Scott and Warren expect to subpoena Nvidia board members in the coming weeks.", quote: "When Senator Ricketts suggested issuing subpoenas for board members, Mr. Scott indicated that he and Senator Warren, the committee’s ranking Democrat, expect to do so in the coming weeks.", source: CSM },
+      { kind: "changed", text: "The hearing was still going when first reported. It ran three hours, and senators from both parties appeared almost uniformly dissatisfied with his answers.", quote: "They appeared almost uniformly dissatisfied with his answers.", source: CSM },
+      { kind: "unclear", text: "Whether any laws were broken is still open. Sen. Gallego says the records Huang must preserve could show it.", quote: "Senator Gallego told reporters outside the hearing room that it’s possible those records could reveal whether laws were broken.", source: CSM },
+    ] }],
+  };
 }
